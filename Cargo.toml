@@ -1,0 +1,23 @@
+[package]
+name = "hydrosudoku"
+version = "0.9.0"
+edition = "2021"
+license = "BSD-2-Clause"
+description = "HydroSudoku V9 — Hybrid Exact-Closure Subband + Box-Major Triad SIMD Sudoku solver in pure Rust."
+keywords = ["sudoku", "solver", "simd", "avx2", "neon"]
+categories = ["algorithms", "mathematics"]
+
+[features]
+# Counts branch decisions via an atomic counter; keep disabled for clean timings.
+stats = []
+
+[dependencies]
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+
+[profile.fast]
+inherits = "release"
+panic = "abort"

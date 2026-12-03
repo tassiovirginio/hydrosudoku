@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run full test suite (native SIMD)
+        run: cargo test --release
+      - name: Smoke test CLI on Norvig benchmarks
+        run: |
+          cargo build --release
+          ./target/release/hydrosudoku check data/top95.txt
+          ./target/release/hydrosudoku check data/hardest11.txt
+          ./target/release/hydrosudoku bench data/top95.txt --rounds 3 --engine auto
+
+  test-portable:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run full test suite (portable scalar fallback, no AVX2/BMI2)
+        env:
+          RUSTFLAGS: ""
+          RUSTDOCFLAGS: ""
+        run: cargo test --release --config 'build.rustflags=[]' --config 'build.rustdocflags=[]'

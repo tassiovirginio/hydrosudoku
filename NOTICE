@@ -1,0 +1,63 @@
+HydroSudoku V9 (`hydrosudoku`)
+==============================
+
+This repository is part of the HydroSudoku research lineage (V1–V8 -> V9)
+by Tássio Virgínio (Antunes.T), published in preprint form at:
+
+    From a 9×9×9 Hydraulic-Magnetic Cube to Box-Major AVX2 Search:
+    A Controlled Eight-Generation Ablation (V1–V8) Surpassing
+    State-of-the-Art Exact Sudoku Solving
+    https://zenodo.org/records/24756696
+    DOI: 10.5281/zenodo.24756696 (Concept DOI: 10.5281/zenodo.24756695)
+
+It is written as a direct technical response to, and head-to-head benchmark
+against, both `t-dillon/tdoku` and `rocketbombs/fastdoku`, while transparently
+acknowledging every upstream architectural lineage on which it builds.
+
+Prior Work & Attribution
+------------------------
+
+1. tdoku (Tom Dillon)
+   https://github.com/t-dillon/tdoku
+   Copyright (c) 2019, Tom Dillon
+   License: BSD-2-Clause
+
+   Credit for the Box-Major Triad + DPLL + SIMD architecture — the 4×4 matrix
+   of 9-bit candidate sets with negative triad margins, the 6-configuration
+   S3 band representation, the box-to-band / band-to-box shuffle tables, and
+   the band/digit branching heuristic — belongs to Tom Dillon. `src/triad.rs`
+   and `src/simd_*.rs` build on that representation and preserve the BSD-2-Clause
+   terms.
+
+2. JCZSolve (zhouyundong_2012, champagne, JasonLion)
+   Published on the enjoysudoku forum.
+
+   Credit for the band-by-digit 27-bit subband bitboard architecture and
+   table-driven locked-candidate propagation belongs to those authors.
+   `src/subband.rs` implements that architecture from first principles, with
+   all lookup tables derived in `const fn` and verified exhaustively in tests.
+
+3. fastdoku (rocketbombs)
+   https://github.com/rocketbombs/fastdoku
+   License: BSD-2-Clause
+
+   `fastdoku` demonstrated the hybrid JCZSolve + Triad router architecture in
+   Rust, the exact-closure permutation tables for the subband engine, the
+   algebraic hidden-single scan, assertion-exit box fixpoint, const-specialized
+   peer dispatch, pair-branch ordering, and NEON triad vocabulary. This project
+   incorporates those insights (under BSD-2-Clause), introduces the HydroSudoku
+   V9 optimizations documented in `INVESTIGATIONS.md`, and benchmarks head-to-head
+   against both `tdoku` and `fastdoku` under identical single-core protocols.
+
+4. Benchmark Data
+   The 8 benchmark corpora (`puzzles0_kaggle` through `puzzles7_serg_benchmark`)
+   belong to `t-dillon/tdoku` and are NOT redistributed here; clone `tdoku` and
+   unzip `data.zip` to reproduce the full suite numbers.
+
+   `data/top95.txt` and `data/hardest11.txt` are Peter Norvig's standard
+   published hard-puzzle lists (https://norvig.com/sudoku.html), included so
+   `cargo test` and CLI smoke tests work standalone.
+
+License
+-------
+BSD-2-Clause; see `LICENSE`.
