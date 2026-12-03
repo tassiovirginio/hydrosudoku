@@ -2,7 +2,13 @@
 
 A zero-dependency, complete 9×9 Sudoku solver, uniqueness prover, solution counter, and minimal puzzle generator in Rust — built as **Generation V9** of the [HydroSudoku (9×9×9 Hydraulic-Magnetic Cube)](https://zenodo.org/records/24756696) research lineage (`DOI: 10.5281/zenodo.24756696`) and as a direct, reproducible technical response to both [**`t-dillon/tdoku`**](https://github.com/t-dillon/tdoku) and [**`rocketbombs/fastdoku`**](https://github.com/rocketbombs/fastdoku).
 
-> **Interactive 3D Visualizer:** Explore the 9×9×9 Hydraulic-Magnetic Cube (`Cube4Bit`), Subband → Triad Augmented Handoff, Positive Triad Beams, and CSA DPLL step-by-step live at [**tassiovirginio.github.io/hydrosudoku**](https://tassiovirginio.github.io/hydrosudoku/) (zero-dependency standalone page in [`docs/index.html`](docs/index.html)).
+<p align="center">
+  <a href="https://tassiovirginio.github.io/hydrosudoku/">
+    <img src="docs/preview-3d.gif" alt="HydroSudoku V9 — Interactive 3D Hydraulic-Magnetic Cube Visualizer (click to launch)" width="840" />
+  </a>
+  <br />
+  <sub><b>Click the animation to launch the live 3D visualizer:</b> <a href="https://tassiovirginio.github.io/hydrosudoku/">tassiovirginio.github.io/hydrosudoku</a> · standalone zero-dependency HTML in <a href="docs/index.html"><code>docs/index.html</code></a></sub>
+</p>
 
 **Key results on Linux x86-64 (Intel Core i7-12700, pinned P-core, non-PGO parity, identical LTO & `-march=native`):**
 
