@@ -3,10 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HydroSudoku V9 — Cubo Hidráulico-Magnético 9×9×9 · 55 Reservatórios + Motor Híbrido SIMD</title>
+  <title>HydroSudoku V9 — Visualizador 3D Fiel à Arquitetura Rust SIMD</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
-  <!-- Three.js & OrbitControls via CDNJS -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <style>
@@ -18,9 +17,7 @@
       margin: 0;
       padding: 0;
     }
-    .font-mono {
-      font-family: 'JetBrains Mono', monospace;
-    }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
     ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.35); border-radius: 9999px; }
@@ -35,33 +32,31 @@
       background-image: radial-gradient(rgba(56, 189, 248, 0.10) 1px, transparent 1px);
       background-size: 20px 20px;
     }
-    input[type="range"] {
-      accent-color: #22d3ee;
-    }
+    input[type="range"] { accent-color: #22d3ee; }
   </style>
 </head>
 <body class="w-screen h-screen relative select-none cad-grid-bg">
 
-  <!-- Canvas 3D Fullscreen -->
+  <!-- Canvas 3D WebGL Fullscreen -->
   <div id="canvas-container" class="w-full h-full absolute inset-0 z-0"></div>
 
-  <!-- Painel Flutuante Superior Esquerdo: Telemetria Unificada 55 Reservatórios + Pipeline V9 -->
+  <!-- Painel Superior Esquerdo: Arquitetura Real do Código Rust V9 -->
   <div class="absolute top-3 left-3 sm:top-4 sm:left-4 z-10 pointer-events-none max-w-sm sm:max-w-md">
     <div class="glass-panel rounded-xl p-3.5 sm:p-4 shadow-2xl pointer-events-auto">
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
           <span id="phase-dot" class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_12px_#22d3ee]"></span>
           <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">
-            HydroSudoku <span class="text-cyan-400 font-mono">V9</span> · Cubo <span class="text-sky-300 font-mono">9×9×9</span>
+            HydroSudoku <span class="text-cyan-400 font-mono">V9</span> · Arquitetura <span class="text-sky-300 font-mono">SIMD</span>
           </h1>
         </div>
-        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/35">
-          55 TANQUES · SIMD
+        <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/35">
+          1:1 COM O RUST
         </span>
       </div>
 
       <p class="text-[11px] sm:text-xs text-slate-400 mt-1.5 leading-relaxed">
-        <strong class="text-cyan-300">1 Topo</strong> (<span class="font-mono">405</span>) + <strong class="text-sky-300">27 Sub-cubos 3×3×3</strong> + <strong class="text-indigo-300">27 Base</strong> + <strong class="text-purple-300">Motor Híbrido V9</strong> (<span class="font-mono">Subband S3 → Triad CSA</span>).
+        Estruturas reais do código: <strong class="text-sky-300">9 Caixas 4×4</strong> (<span class="font-mono">boxen[9]</span>) + <strong class="text-purple-300">6 Bandas S3</strong> (<span class="font-mono">bands[2][3]</span>) + <strong class="text-cyan-300">27 Subbandas</strong> (<span class="font-mono">poss[27]</span>) + <strong class="text-emerald-300">4 Fatias</strong> (<span class="font-mono">b0..b3 → Cube4Bit</span>).
       </p>
 
       <!-- Pipeline V9 em 5 Estágios -->
@@ -72,7 +67,7 @@
         </div>
         <div id="pn-sub" class="rounded-md px-1 py-1 border border-slate-800 bg-slate-950/80 text-slate-400">
           <div class="font-bold text-[10px]">2.Subb</div>
-          <div class="opacity-75">S3 27b</div>
+          <div class="opacity-75">27×u32</div>
         </div>
         <div id="pn-hand" class="rounded-md px-1 py-1 border border-slate-800 bg-slate-950/80 text-slate-400">
           <div class="font-bold text-[10px]">3.Hand</div>
@@ -88,54 +83,54 @@
         </div>
       </div>
 
-      <!-- Narrativa do Passo Atual V9 -->
+      <!-- Narrativa do Passo Atual -->
       <div id="v9-step-caption" class="mt-2 px-2.5 py-1.5 rounded-lg bg-slate-950/90 border border-slate-800/90 text-[11px] text-slate-200 leading-snug">
-        Pronto · Clique em <strong class="text-cyan-300">Executar V9</strong> ou clique em qualquer pistão no cubo 3D.
+        Pronto · Clique em <strong class="text-cyan-300">Executar V9</strong> ou clique em qualquer célula no volume 3D.
       </div>
 
-      <!-- Telemetria de Engenharia em Tempo Real -->
+      <!-- Telemetria Real das Estruturas Rust -->
       <div class="grid grid-cols-4 gap-1.5 mt-2.5 pt-2.5 border-t border-slate-800/90 text-center">
         <div class="bg-slate-950/90 rounded-lg p-1.5 border border-slate-800/80">
-          <div class="text-[9px] text-slate-500 uppercase">55 Tanques</div>
-          <div id="stat-all-tanks" class="font-mono text-xs font-bold text-emerald-400">0/55</div>
+          <div class="text-[9px] text-slate-500 uppercase">unsolved</div>
+          <div id="stat-unsolved" class="font-mono text-xs font-bold text-cyan-300">81/81</div>
         </div>
         <div class="bg-slate-950/90 rounded-lg p-1.5 border border-slate-800/80">
-          <div class="text-[9px] text-slate-500 uppercase">Energia H(z)</div>
-          <div id="stat-energy" class="font-mono text-xs font-bold text-amber-300">0</div>
+          <div class="text-[9px] text-slate-500 uppercase">Bits Cand.</div>
+          <div id="stat-cands" class="font-mono text-xs font-bold text-sky-300">729</div>
         </div>
         <div class="bg-slate-950/90 rounded-lg p-1.5 border border-slate-800/80">
-          <div class="text-[9px] text-slate-500 uppercase">Vol. Topo</div>
-          <div id="stat-global" class="font-mono text-xs font-bold text-cyan-300">0/405</div>
+          <div class="text-[9px] text-slate-500 uppercase">CSA / BT</div>
+          <div id="stat-csa" class="font-mono text-xs font-bold text-amber-300">0 / 0</div>
         </div>
         <div class="bg-slate-950/90 rounded-lg p-1.5 border border-slate-800/80">
-          <div class="text-[9px] text-slate-500 uppercase">Chutes / Trí.</div>
-          <div id="stat-csa" class="font-mono text-xs font-bold text-purple-300">0 / 0</div>
+          <div class="text-[9px] text-slate-500 uppercase">hv_pos</div>
+          <div id="stat-triads" class="font-mono text-xs font-bold text-purple-300">0</div>
         </div>
       </div>
 
-      <!-- Detalhamento dos 3 Grupos de Reservatórios -->
+      <!-- Estado de unsolved[0..3] + dirty worklist -->
       <div class="grid grid-cols-3 gap-1.5 mt-1.5 text-center font-mono text-[10px]">
         <div class="bg-slate-900/70 rounded px-1.5 py-1 border border-slate-800/70 flex justify-between">
-          <span class="text-slate-400">Topo:</span>
-          <span id="substat-top" class="text-cyan-300 font-bold">0/1</span>
+          <span class="text-slate-400">Band 0:</span>
+          <span id="substat-b0" class="text-cyan-300 font-bold">27 liv.</span>
         </div>
         <div class="bg-slate-900/70 rounded px-1.5 py-1 border border-slate-800/70 flex justify-between">
-          <span class="text-slate-400">3×3×3 Int:</span>
-          <span id="substat-int" class="text-sky-300 font-bold">0/27</span>
+          <span class="text-slate-400">Band 1:</span>
+          <span id="substat-b1" class="text-sky-300 font-bold">27 liv.</span>
         </div>
         <div class="bg-slate-900/70 rounded px-1.5 py-1 border border-slate-800/70 flex justify-between">
-          <span class="text-slate-400">Base Ext:</span>
-          <span id="substat-ext" class="text-indigo-300 font-bold">0/27</span>
+          <span class="text-slate-400">Band 2:</span>
+          <span id="substat-b2" class="text-indigo-300 font-bold">27 liv.</span>
         </div>
       </div>
 
-      <!-- Controles de Câmera e Vista Explodida -->
+      <!-- Controles de Câmera -->
       <div class="flex flex-wrap items-center gap-1.5 mt-2.5 pt-2 border-t border-slate-800/70">
         <button id="btn-reset-cam" class="px-2.5 py-1.5 rounded-lg bg-slate-800/90 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition flex items-center gap-1">
           <span>🎯</span> Resetar
         </button>
         <button id="btn-explode" class="px-2.5 py-1.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-[11px] font-medium transition flex items-center gap-1">
-          <span>↕</span> Explodida
+          <span>↕</span> Explodir Camadas
         </button>
         <button id="btn-bands-view" class="px-2.5 py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 text-purple-300 border border-purple-500/40 text-[11px] font-medium transition flex items-center gap-1">
           <span>▤</span> Bandas S3
@@ -147,18 +142,18 @@
     </div>
   </div>
 
-  <!-- Barra Flutuante Inferior Esquerda: Legenda + Referência Nativa Rust V9 -->
+  <!-- Barra Flutuante Inferior Esquerda: Legenda & Memória Real -->
   <div class="hidden md:flex absolute bottom-3 left-3 sm:bottom-4 sm:left-4 z-10 pointer-events-none flex-col gap-1.5">
     <div class="glass-panel rounded-lg px-3 py-1.5 text-[10.5px] text-slate-300 flex items-center gap-3 pointer-events-auto">
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></i>Pista</span>
+      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></i>Clue Scan</span>
       <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-cyan-400 inline-block"></i>Subband</span>
       <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></i>Triad SIMD</span>
       <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-orange-400 inline-block"></i>Chute CSA</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></i>Equilíbrio</span>
-      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></i>Repulsão/BT</span>
+      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></i>4-Bit Extract</span>
+      <span class="flex items-center gap-1"><i class="w-2.5 h-2.5 rounded-sm bg-rose-500 inline-block"></i>Unsat / BT</span>
     </div>
     <div class="glass-panel rounded-lg px-3 py-1 text-[10px] font-mono text-slate-400 pointer-events-auto">
-      Rust V9 (i7-12700): <span class="text-cyan-300">427.7 ns</span> Kaggle · <span class="text-purple-300">14.896 µs</span> hardest_1905 · <span class="text-emerald-300">8/8 vs fastdoku &amp; tdoku</span>
+      Memória V9: <span class="text-cyan-300">State 136 B</span> (subband) · <span class="text-purple-300">TState 768 B</span> (24×AVX2) · <span class="text-emerald-300">Cube4Bit 72 B</span> · 427.7 ns Kaggle
     </div>
   </div>
 
@@ -167,65 +162,43 @@
     ⚙ Painel V9
   </button>
 
-  <!-- Painel Lateral Direito (HUD Engenharia Completa V9) -->
+  <!-- Painel Lateral Direito -->
   <aside id="hud-panel" class="fixed sm:absolute top-0 right-0 h-full sm:h-auto sm:max-h-[calc(100vh-2rem)] sm:top-4 sm:right-4 w-full sm:w-[430px] z-20 glass-panel sm:rounded-xl shadow-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-y-full sm:translate-y-0">
 
-    <!-- Cabeçalho Mobile -->
     <div class="flex sm:hidden items-center justify-between p-3 border-b border-slate-800">
-      <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">HydroSudoku V9 · Engenharia 3D</span>
+      <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">HydroSudoku V9 · Código Real</span>
       <button id="close-hud-btn" class="text-slate-400 hover:text-white px-2.5 py-1 text-sm">✕</button>
     </div>
 
     <div class="p-3.5 sm:p-4 overflow-y-auto space-y-3 flex-1">
 
-      <!-- 1. Tabuleiros Preset, Motor V9 & Controle Passo a Passo -->
+      <!-- 1. Tabuleiros, Motor V9 e Playback -->
       <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Tabuleiros &amp; Motor V9</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Benchmarks &amp; Motor V9</span>
           <span id="status-badge" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-cyan-500/30">
-            Pronto
+            V9 · AUTO
           </span>
         </div>
 
-        <!-- 6 Presets + Custom -->
         <div class="grid grid-cols-3 gap-1">
-          <button data-preset="easy" class="preset-btn py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[10.5px] font-semibold transition">
-            Kaggle Fácil
-          </button>
-          <button data-preset="clue17" class="preset-btn py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[10.5px] font-semibold transition">
-            17-Clue
-          </button>
-          <button data-preset="top95" class="preset-btn py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[10.5px] font-semibold transition">
-            Norvig top95
-          </button>
-          <button data-preset="escargot" class="preset-btn py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/45 text-purple-300 text-[10.5px] font-semibold transition">
-            AI Escargot
-          </button>
-          <button data-preset="inkala" class="preset-btn py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[10.5px] font-semibold transition">
-            Inkala 2012
-          </button>
-          <button id="btn-custom-open" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10.5px] font-semibold transition">
-            ✎ 81 chars
-          </button>
+          <button data-preset="easy" class="preset-btn py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-[10.5px] font-semibold transition">Kaggle Fácil</button>
+          <button data-preset="clue17" class="preset-btn py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[10.5px] font-semibold transition">17-Clue</button>
+          <button data-preset="top95" class="preset-btn py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[10.5px] font-semibold transition">Norvig top95</button>
+          <button data-preset="escargot" class="preset-btn py-1.5 rounded-lg bg-purple-500/20 hover:bg-purple-500/30 border border-purple-500/45 text-purple-300 text-[10.5px] font-semibold transition">AI Escargot</button>
+          <button data-preset="inkala" class="preset-btn py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 text-[10.5px] font-semibold transition">Inkala 2012</button>
+          <button id="btn-custom-open" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-[10.5px] font-semibold transition">✎ 81 chars</button>
         </div>
 
-        <!-- Seletor de Motor V9 -->
+        <!-- Seletor de Motor -->
         <div class="grid grid-cols-4 gap-1 bg-slate-950 p-1 rounded-lg border border-slate-800">
-          <button data-engine="auto" class="engine-btn py-1 rounded text-[10.5px] font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/45">
-            Auto V9
-          </button>
-          <button data-engine="subband" class="engine-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-white border border-transparent">
-            Subband
-          </button>
-          <button data-engine="triad" class="engine-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-white border border-transparent">
-            Triad SIMD
-          </button>
-          <button data-preset="clear" class="preset-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-rose-300 border border-transparent">
-            Limpar
-          </button>
+          <button data-engine="auto" class="engine-btn py-1 rounded text-[10.5px] font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/45">Auto V9</button>
+          <button data-engine="subband" class="engine-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-white border border-transparent">Subband</button>
+          <button data-engine="triad" class="engine-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-white border border-transparent">Triad SIMD</button>
+          <button data-preset="clear" class="preset-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-rose-300 border border-transparent">Limpar</button>
         </div>
 
-        <!-- Playback do Motor V9 -->
+        <!-- Controles de Playback -->
         <div class="space-y-2">
           <div class="flex items-center gap-1.5">
             <button id="btn-v9-play" class="flex-1 py-2 px-2.5 rounded-lg bg-gradient-to-r from-cyan-600 to-indigo-600 hover:brightness-110 border border-cyan-400/45 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5 shadow-[0_0_16px_rgba(34,211,238,0.22)]">
@@ -233,7 +206,7 @@
             </button>
             <button id="btn-v9-prev" title="Passo anterior" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">◀</button>
             <button id="btn-v9-next" title="Próximo passo" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-bold">▶</button>
-            <button id="btn-v9-instant" title="Ir para solução final" class="px-2.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/45 text-emerald-300 text-xs font-semibold">⚡</button>
+            <button id="btn-v9-instant" title="Solução final" class="px-2.5 py-2 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/45 text-emerald-300 text-xs font-semibold">⚡</button>
             <button id="btn-v9-reset" title="Voltar ao passo 0" class="px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-bold">↺</button>
           </div>
 
@@ -250,133 +223,112 @@
               <span id="v9-speed-lbl" class="text-slate-200">8×</span>
             </div>
           </div>
-
-          <!-- Botão Clássico de Comparação Física: Annealing Magnético -->
-          <button id="btn-anneal" class="w-full py-2 px-2.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/45 text-amber-200 text-[11px] font-semibold transition flex items-center justify-center gap-2">
-            <span>🧲</span> Pulso Magnético / Annealing (Comparação Física)
-          </button>
-
-          <div id="anneal-bar-wrap" class="hidden space-y-1 pt-0.5">
-            <div class="flex justify-between text-[10px] font-mono text-amber-300">
-              <span>Resfriamento das Bobinas (Langevin)</span>
-              <span id="anneal-pct">100% · 4.20 K</span>
-            </div>
-            <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
-              <div id="anneal-bar" class="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 transition-all duration-100" style="width: 100%"></div>
-            </div>
-          </div>
         </div>
       </div>
 
-      <!-- 2. Visibilidade das 7 Camadas (55 Reservatórios + Ímãs + Feixes Tríade V9) -->
+      <!-- 2. Camadas Reais do Código Rust V9 (6 módulos exatos) -->
       <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Visibilidade (55 Tanques + V9)</span>
-          <span class="text-[10px] text-slate-500 font-mono">1 + 27 + 27</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Camadas do Código Rust V9</span>
+          <span class="text-[10px] text-slate-500 font-mono">subband + triad</span>
         </div>
         <div class="grid grid-cols-2 gap-1.5">
-          <button id="vis-top" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-cyan-500/20 border-cyan-400/50 text-cyan-200">
-            <span>▲ Topo Global</span>
-            <span class="font-mono text-[9.5px]">1×405</span>
+          <button id="vis-cands" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-sky-500/20 border-sky-400/50 text-sky-200">
+            <span>▦ Candidatos 9-bit</span>
+            <span class="font-mono text-[9.5px]">81×9b</span>
           </button>
-          <button id="vis-subcubes" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-sky-500/20 border-sky-400/50 text-sky-200">
-            <span>◈ Internos 3×3×3</span>
-            <span class="font-mono text-[9.5px]">27×6u³</span>
+          <button id="vis-bands" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-purple-500/20 border-purple-400/50 text-purple-200">
+            <span>▤ 6 Bandas S3</span>
+            <span class="font-mono text-[9.5px]">3H+3V</span>
           </button>
-          <button id="vis-blocks" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
-            <span>▼ Base Blocos</span>
-            <span class="font-mono text-[9.5px]">9×45</span>
+          <button id="vis-margins" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-indigo-500/20 border-indigo-400/50 text-indigo-200">
+            <span>◫ Margens C16 4×4</span>
+            <span class="font-mono text-[9.5px]">9×6 tri</span>
           </button>
-          <button id="vis-rows" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-indigo-500/20 border-indigo-400/50 text-indigo-200">
-            <span>▼ Base Linhas</span>
-            <span class="font-mono text-[9.5px]">9×45</span>
-          </button>
-          <button id="vis-cols" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-violet-500/20 border-violet-400/50 text-violet-200">
-            <span>▼ Base Colunas</span>
-            <span class="font-mono text-[9.5px]">9×45</span>
-          </button>
-          <button id="vis-magnets" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-amber-500/20 border-amber-400/50 text-amber-200">
-            <span>🧲 Ímãs/Bobinas</span>
+          <button id="vis-beams" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200">
+            <span>✦ Feixes hv_pos</span>
             <span class="font-mono text-[9.5px]">ON</span>
           </button>
-          <button id="vis-triads" class="col-span-2 layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200">
-            <span>✦ Feixes de Tríade Positiva V9 (hv_pos) &amp; Anéis Candidatos</span>
-            <span class="font-mono text-[9.5px]">ON</span>
+          <button id="vis-subband" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-cyan-500/20 border-cyan-400/50 text-cyan-200">
+            <span>▥ poss[27] / dirty</span>
+            <span class="font-mono text-[9.5px]">3×9 u32</span>
+          </button>
+          <button id="vis-bitslice" class="layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-emerald-500/20 border-emerald-400/50 text-emerald-200">
+            <span>▤ Fatias 4-Bit</span>
+            <span class="font-mono text-[9.5px]">b0..b3</span>
           </button>
         </div>
       </div>
 
-      <!-- 3. Inspetor do Pistão (0 a 80), Candidatos 9-bit, Estrato 3×3×3 e Tanques -->
+      <!-- 3. Inspetor da Célula & Estruturas de Memória -->
       <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inspetor do Pistão &amp; Câmaras</span>
-          <span id="sel-coords" class="font-mono text-xs font-bold text-emerald-400">P00 · L1 · C1 · B1</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inspetor da Célula (0..80)</span>
+          <span id="sel-coords" class="font-mono text-xs font-bold text-emerald-400">C00 · L1 · C1 · B1</span>
         </div>
 
         <div class="grid grid-cols-2 gap-2 bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
           <div>
-            <div class="text-[10px] text-slate-500 uppercase">Altura / Cube4Bit</div>
+            <div class="text-[10px] text-slate-500 uppercase">Valor / Cube4Bit</div>
             <div class="flex items-baseline gap-2 mt-0.5">
               <span id="sel-decimal" class="text-xl font-bold font-mono text-white">0</span>
               <span id="sel-binary" class="text-base font-bold font-mono tracking-wider text-cyan-400">0000</span>
             </div>
-            <div id="sel-type-label" class="text-[10px] text-cyan-400 mt-0.5">Livre</div>
-            <div id="sel-stratum-label" class="text-[10px] font-mono text-sky-300 mt-0.5">Estrato: Nenhum</div>
+            <div id="sel-type-label" class="text-[10px] text-cyan-400 mt-0.5">Livre (unsolved=1)</div>
             <div id="sel-cands-label" class="text-[10px] font-mono text-purple-300 mt-0.5 truncate">Cand: {1..9}</div>
           </div>
           <div class="border-l border-slate-800 pl-2.5 flex flex-col justify-center space-y-1 text-[10px] font-mono">
             <div class="flex justify-between">
-              <span class="text-slate-400">Sub-cubo k:</span>
-              <span id="chamber-subcube-vol" class="text-sky-300 font-bold">0/6 u³</span>
+              <span class="text-slate-400">boxen[b]:</span>
+              <span id="sel-box-lane" class="text-sky-300 font-bold">b0 · lane 0</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Base Bloco:</span>
-              <span id="chamber-block-sum" class="text-emerald-300 font-bold">0/45</span>
+              <span class="text-slate-400">Band H / V:</span>
+              <span id="sel-bands-hv" class="text-purple-300 font-bold">H0 · V0</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Base Linha:</span>
-              <span id="chamber-row-sum" class="text-indigo-300 font-bold">0/45</span>
+              <span class="text-slate-400">popcount9:</span>
+              <span id="sel-pop9" class="text-cyan-300 font-bold">9 bits</span>
             </div>
             <div class="flex justify-between">
-              <span class="text-slate-400">Base Coluna:</span>
-              <span id="chamber-col-sum" class="text-violet-300 font-bold">0/45</span>
-            </div>
-            <div class="flex justify-between">
-              <span class="text-slate-400">Banda S3:</span>
-              <span id="chamber-band-id" class="text-fuchsia-300 font-bold">Banda 0</span>
+              <span class="text-slate-400">pairs[b]:</span>
+              <span id="sel-pair-flag" class="text-amber-300 font-bold">0</span>
             </div>
           </div>
         </div>
 
-        <!-- Seletor Numérico de Altura 0 a 9 (Edição Manual) -->
+        <!-- Edição Manual de Valor 0..9 -->
         <div>
           <div class="flex justify-between text-[10px] text-slate-400 mb-1.5">
-            <span>Mover Pistão Manualmente (0 = Livre, 1–9 = Z)</span>
+            <span>Editar Célula Manualmente (0 = Livre, 1–9 = Dígito)</span>
             <span class="font-mono text-slate-500">0000..1001</span>
           </div>
           <div id="height-buttons" class="grid grid-cols-5 gap-1.5"></div>
         </div>
 
-        <!-- Alerta de Repulsão Magnética -->
         <div id="collision-alert" class="hidden p-2 rounded-lg bg-rose-500/15 border border-rose-500/40 text-rose-300 text-[11px] leading-snug">
-          <strong>Repulsão Magnética!</strong> Polos Norte na mesma fatia Z geram arcos vermelhos. Use <strong>Executar V9</strong> ou ajuste a altura.
+          <strong>Unsat / Contradição!</strong> Dígito duplicado na mesma linha, coluna ou caixa 3×3 (<code class="font-mono">unit_bits != 3 * n_clues</code>).
         </div>
       </div>
 
-      <!-- 4. Filtro de Fatia Horizontal Z -->
+      <!-- 4. Filtro por Plano de Dígito D (equivale à subbanda de um único dígito) -->
       <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Inspecionar Fatia Horizontal Z</span>
-          <span id="slice-label" class="font-mono text-xs text-cyan-300 font-semibold">Todas (1–9)</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Isolar Plano de Dígito (poss[b·9 + d])</span>
+          <span id="slice-label" class="font-mono text-xs text-cyan-300 font-semibold">Todos (1–9)</span>
         </div>
         <div id="slice-buttons" class="grid grid-cols-5 gap-1.5"></div>
       </div>
 
-      <!-- 5. Registradores Cube4Bit (9 x u64 = 324 bits / 72 bytes) -->
+      <!-- 5. Inspetor de Registradores Reais: Cube4Bit [u64; 9] & clue_scan (lo, hi) -->
       <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 space-y-2">
         <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cube4Bit · u64[0..8]</span>
-          <span class="font-mono text-[10px] text-slate-500">9×36 bits = 72 B</span>
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Cube4Bit [u64; 9] &amp; clue_scan</span>
+          <span class="font-mono text-[10px] text-slate-500">72 B · (lo, hi)</span>
+        </div>
+        <div id="clue-mask-bar" class="font-mono text-[9.5px] text-amber-300 bg-slate-950 px-2 py-1 rounded border border-slate-800/80 flex justify-between">
+          <span id="reg-lo">lo: 0x0000000000000000</span>
+          <span id="reg-hi">hi: 0x00000</span>
         </div>
         <div id="memory-registers" class="space-y-1 font-mono text-[10px] leading-tight bg-slate-950 p-2 rounded-lg border border-slate-800/80 max-h-36 overflow-y-auto"></div>
       </div>
@@ -384,24 +336,24 @@
     </div>
   </aside>
 
-  <!-- Modal Puzzle Personalizado (81 chars) -->
+  <!-- Modal Puzzle Personalizado -->
   <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm items-center justify-center p-4">
     <div class="glass-panel rounded-xl p-4 w-full max-w-lg space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
         <h3 class="text-sm font-bold text-white">Carregar Puzzle de 81 Caracteres</h3>
         <button id="btn-custom-close" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <p class="text-xs text-slate-400">Cole 81 caracteres usando <code class="text-cyan-300">1-9</code> para pistas e <code class="text-cyan-300">.</code> ou <code class="text-cyan-300">0</code> para vazios.</p>
-      <textarea id="custom-input" rows="3" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2.5 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-400" placeholder="1....7.9..3..2...8..96..5....53..9...1..8...26....4...3......1..4......7..7...3.."></textarea>
+      <p class="text-xs text-slate-400">Cole 81 caracteres usando <code class="text-cyan-300">1-9</code> para pistas e <code class="text-cyan-300">.</code> ou <code class="text-cyan-300">0</code> para células vazias.</p>
+      <textarea id="custom-input" rows="3" class="w-full rounded-lg bg-slate-950 border border-slate-700 p-2.5 font-mono text-xs text-slate-100 focus:outline-none focus:border-cyan-400"></textarea>
       <div id="custom-err" class="text-xs text-rose-400 min-h-[16px]"></div>
       <div class="flex justify-end gap-2">
         <button id="btn-custom-cancel" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 text-xs font-semibold">Cancelar</button>
-        <button id="btn-custom-apply" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Carregar no Cubo V9</button>
+        <button id="btn-custom-apply" class="px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">Carregar no Motor V9</button>
       </div>
     </div>
   </div>
 
-  <!-- Notificação Toast Customizada -->
+  <!-- Toast -->
   <div id="toast-msg" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-300">
     <div class="glass-panel px-4 py-2 rounded-full text-xs font-medium text-cyan-200 border border-cyan-400/40 shadow-xl">
       <span id="toast-text">Mensagem</span>
@@ -411,23 +363,33 @@
   <script>
     /**
      * ============================================================================
-     * HYDROSUDUKO V9 — CUBO HIDRÁULICO-MAGNÉTICO 9×9×9 (55 RESERVATÓRIOS + SIMD)
+     * HYDROSUDUKO V9 — VISUALIZADOR 3D 100% FIEL AO CÓDIGO RUST
      * ============================================================================
-     * Evolução direta do simulador unificado de 55 reservatórios em Three.js para
-     * a arquitetura HydroSudoku V9:
-     *   - 1 Topo Global (405) + 27 Sub-cubos Internos 3×3×3 (3 estratos × 6 u³)
-     *     + 27 Tanques Base (9 Blocos + 9 Linhas + 9 Colunas = 45 cada)
-     *   - 81 Cilindros, Pistões Polares, Hastes Duplas, 3 Bobinas de Cobre
-     *   - Motor Híbrido V9 real com rastreamento passo a passo:
-     *     1. SIMD Clue Scan (lo, hi)
-     *     2. Exact-Closure Subband (S3 27-bit)
-     *     3. Augmented Handoff (>50 livres ou válvula >16 chutes)
-     *     4. Box-Major Triad SIMD + Positive Triad Beams (hv_pos) + CSA DPLL
-     *     5. 4-Bit-Slice Extraction (b0..b3) -> Cube4Bit u64[0..8]
+     * Sem ímãs, sem bobinas de cobre, sem annealing e sem os 55 tanques hidráulicos
+     * das gerações V1–V2. Cada elemento 3D corresponde diretamente a uma estrutura
+     * real em src/clue_scan.rs, src/subband.rs, src/triad.rs e src/lib.rs:
+     *
+     *   1. Volume central 9×9×9:
+     *      - Eixo X/Z = tabuleiro 9×9 particionado nas 9 caixas boxen: [C16; 9]
+     *      - Eixo Y (1..9) = plano de dígito d ∈ 1..9 (máscara de 9 bits por célula)
+     *      - Voxels translúcidos = bits de candidatos ativos em boxen[b] / poss[sb]
+     *      - Colunas sólidas = células afirmadas (cor = estágio real da dedução)
+     *   2. Margens C16 (4×4) em cada uma das 9 caixas:
+     *      - 3 barras horizontais (lanes 3, 7, 11) + 3 verticais (lanes 12, 13, 14)
+     *        mostrando as tríades negativas/positivas de cada caixa.
+     *   3. 6 Painéis de Bandas S3 ao redor do cubo (TState.bands: [[Band; 3]; 2]):
+     *      - 3 Bandas Horizontais (H0..H2, lado esquerdo) + 3 Verticais (V0..V2, frente)
+     *      - Cada painel exibe os 6 canais de configuração S3 (PERMS[0..6]) + unsolved[b].
+     *   4. Camadas de Memória abaixo do deck (visíveis na cena e separadas na Vista Explodida):
+     *      - Camada -1: Worklist Subband poss: [u32; 27] (3 bandas × 9 dígitos) + dirty: u32
+     *      - Camada -2: 4-Bit-Slice Extraction (b0, b1, b2, b3) → Cube4Bit [u64; 9] (72 B)
+     *   5. Feixes 3D:
+     *      - Violeta = Mensagem de Tríade Positiva (hv_pos / NEIGH_OK)
+     *      - Vermelho = Contradição / Unsat (Backtrack DPLL)
      */
 
     // ============================================================================
-    // 1. PRESETS VERIFICADOS BIT A BIT COM O BINÁRIO RUST HYDROSUDUKO V9
+    // 1. PRESETS VERIFICADOS BIT A BIT COM HYDROSUDUKO V9 (RUST)
     // ============================================================================
     const PRESET_LINES = {
       clear:    '.................................................................................',
@@ -441,6 +403,12 @@
     const ALL = 0x1FF;
     const HYBRID_MAX_UNSOLVED = 50;
     const HYBRID_GUESS_BUDGET = 16;
+
+    // 6 permutações S3 exatas de src/subband.rs (PERMS)
+    const S3_PERMS = [
+      [0, 1, 2], [0, 2, 1], [1, 0, 2],
+      [1, 2, 0], [2, 0, 1], [2, 1, 0]
+    ];
 
     const PEERS = Array.from({ length: 81 }, (_, idx) => {
       const r = (idx / 9) | 0, c = idx % 9;
@@ -490,20 +458,19 @@
     }
 
     // ============================================================================
-    // 2. MOTOR HÍBRIDO V9 COM RASTREAMENTO PASSO A PASSO
+    // 2. MOTOR HÍBRIDO V9 + RASTREAMENTO (ESPELHO DE subband.rs + triad.rs)
     // ============================================================================
-    // Origens por célula: 0=livre, 1=pista, 2=subband, 3=triad, 4=chute CSA, 5=conflito
     function solveV9WithTrace(clues, mode) {
       const MAX_FRAMES = 850;
       const frames = [];
       const vals = new Uint8Array(81);
-      const orig = new Uint8Array(81);
+      const orig = new Uint8Array(81); // 0=livre, 1=clue, 2=subband, 3=triad, 4=CSA guess, 5=Unsat
       const cands = new Uint16Array(81).fill(ALL);
 
       let guesses = 0, backtracks = 0, triadCount = 0;
       let handoffReason = mode === 'triad' ? 'TRIAD DIRETO' : (mode === 'subband' ? 'SUBBAND PURO' : 'AUTO FAST-PATH');
 
-      function snap(phase, text, focusCells = [], beams = [], activeDigit = 0, force = false) {
+      function snap(phase, text, focusCells = [], beams = [], activeDigit = 0, dirtyMask = 0x7FFFFFF, force = false) {
         if (!force && frames.length >= MAX_FRAMES - 4) return;
         frames.push({
           phase, text,
@@ -513,6 +480,7 @@
           focusCells: focusCells.slice(),
           beams: beams.slice(),
           activeDigit,
+          dirtyMask,
           guesses, backtracks, triadCount
         });
       }
@@ -534,8 +502,7 @@
         return true;
       }
 
-      let clueCount = 0;
-      let scanOk = true;
+      let clueCount = 0, scanOk = true;
       const clueIdxs = [];
       for (let i = 0; i < 81; i++) {
         if (clues[i] > 0) {
@@ -544,10 +511,10 @@
           if (!assign(i, clues[i], 1)) { scanOk = false; break; }
         }
       }
-      snap('SCAN', `SIMD Clue Scan (lo, hi): ${clueCount} pistas fixadas nos cilindros.`, clueIdxs, [], 0, true);
+      snap('SCAN', `clue_scan::clue_masks -> (lo, hi): ${clueCount} pistas particionadas em open0..2.`, clueIdxs, [], 0, 0x7FFFFFF, true);
       if (!scanOk) {
-        snap('CONFLICT', 'Contradição imediata nas pistas fornecidas.', clueIdxs, [], 0, true);
-        return { frames, solved: false, handoffReason: 'INVÁLIDO' };
+        snap('CONFLICT', 'Unsat imediato: unit_bits != 3 * n_clues nas pistas iniciais.', clueIdxs, [], 0, 0, true);
+        return { frames, solved: false, handoffReason: 'UNSAT' };
       }
 
       function countUnsolved() {
@@ -556,18 +523,26 @@
         return u;
       }
 
+      function subbandBit(cell, digit) {
+        const band = (cell / 27) | 0;
+        return 1 << (band * 9 + (digit - 1));
+      }
+
       function propagate(tag, oCode, rec) {
         let progress = true;
         while (progress) {
           progress = false;
           const naked = [];
+          let dMask = 0;
           for (let i = 0; i < 81; i++) {
             if (vals[i] === 0) {
               const m = cands[i];
               if (m === 0) return { ok: false, conflictCell: i };
               if (POP9[m] === 1) {
-                if (!assign(i, BIT_TO_DIGIT[m], oCode)) return { ok: false, conflictCell: i };
+                const d = BIT_TO_DIGIT[m];
+                if (!assign(i, d, oCode)) return { ok: false, conflictCell: i };
                 naked.push(i);
+                dMask |= subbandBit(i, d);
                 progress = true;
               }
             }
@@ -575,7 +550,11 @@
           if (naked.length > 0) {
             if (rec) {
               const s = naked[0];
-              snap(tag, `${tag === 'SUBBAND' ? 'Subband S3' : 'Triad SIMD'}: ${naked.length} single(s) travado(s) — ex. L${((s/9)|0)+1}C${(s%9)+1} = ${vals[s]}.`, naked, [], vals[s]);
+              snap(
+                tag,
+                `${tag === 'SUBBAND' ? 'subband::sweep_band' : 'triad::box_eliminate'}: ${naked.length} naked single(s) — ex. L${((s/9)|0)+1}C${(s%9)+1} = ${vals[s]}.`,
+                naked, [], vals[s], dMask
+              );
             }
             continue;
           }
@@ -595,8 +574,12 @@
                 if (!assign(found, d, oCode)) return { ok: false, conflictCell: found };
                 progress = true;
                 if (rec) {
-                  const uName = u < 9 ? `Linha ${u + 1}` : (u < 18 ? `Coluna ${u - 8}` : `Bloco ${u - 17}`);
-                  snap(tag, `${tag === 'SUBBAND' ? 'Subband' : 'Triad'} Hidden Single (${uName}): L${((found/9)|0)+1}C${(found%9)+1} = ${d}.`, [found], [], d);
+                  const uName = u < 9 ? `Linha ${u + 1}` : (u < 18 ? `Coluna ${u - 8}` : `Caixa ${u - 17}`);
+                  snap(
+                    tag,
+                    `${tag === 'SUBBAND' ? 'subband::FORCED' : 'triad::hidden_single'} (${uName}): L${((found/9)|0)+1}C${(found%9)+1} = ${d}.`,
+                    [found], [], d, subbandBit(found, d)
+                  );
                 }
                 break;
               }
@@ -605,7 +588,7 @@
           }
           if (progress) continue;
 
-          // Locked Candidates / Mensagem de Tríade Positiva (hv_pos)
+          // Positive Triad Messaging (hv_pos / NEIGH_OK)
           for (let b = 0; b < 9; b++) {
             const boxCells = UNITS[18 + b];
             for (let d = 1; d <= 9; d++) {
@@ -639,10 +622,10 @@
                   if (rec) {
                     snap(
                       tag,
-                      `Tríade Positiva (hv_pos): Bloco ${b + 1} confina dígito ${d} na Linha ${r + 1} (−${elim.length} elim.).`,
+                      `hv_pos (Tríade Horizontal): boxen[${b}] confina dígito ${d} em Linha ${r + 1} (−${elim.length} elim.).`,
                       src.concat(elim),
                       elim.map(dst => ({ from: src[0], to: dst, digit: d, kind: 'triad' })),
-                      d
+                      d, subbandBit(src[0], d)
                     );
                   }
                   break;
@@ -665,10 +648,10 @@
                   if (rec) {
                     snap(
                       tag,
-                      `Tríade Vertical (hv_pos): Bloco ${b + 1} confina dígito ${d} na Coluna ${c + 1} (−${elim.length} elim.).`,
+                      `NEIGH_OK / hv_pos (Tríade Vertical): boxen[${b}] confina dígito ${d} em Coluna ${c + 1} (−${elim.length} elim.).`,
                       src.concat(elim),
                       elim.map(dst => ({ from: src[0], to: dst, digit: d, kind: 'triad' })),
-                      d
+                      d, (1 << (d - 1)) | (1 << (9 + d - 1)) | (1 << (18 + d - 1))
                     );
                   }
                   break;
@@ -684,14 +667,14 @@
       let activeEngine = mode === 'triad' ? 'TRIAD' : 'SUBBAND';
       const p0 = propagate(activeEngine, activeEngine === 'TRIAD' ? 3 : 2, true);
       if (!p0.ok) {
-        snap('CONFLICT', `Contradição inicial em L${((p0.conflictCell/9)|0)+1}C${(p0.conflictCell%9)+1}.`, [p0.conflictCell], [], 0, true);
-        return { frames, solved: false, handoffReason: 'SEM SOLUÇÃO' };
+        snap('CONFLICT', `Unsat na propagação inicial em L${((p0.conflictCell/9)|0)+1}C${(p0.conflictCell%9)+1}.`, [p0.conflictCell], [], 0, 0, true);
+        return { frames, solved: false, handoffReason: 'UNSAT' };
       }
 
       const unsolved = countUnsolved();
       if (unsolved === 0) {
         handoffReason = mode === 'triad' ? 'TRIAD (0 CHUTES)' : 'SUBBAND FAST-PATH (0 CHUTES)';
-        snap('EXTRACT', '4-Bit-Slice (b0..b3) → Equilíbrio 55/55 (Σ=405, H=0) sem nenhum chute!', [], [], 0, true);
+        snap('EXTRACT', '4-Bit-Slice Extraction (b0..b3) -> out[81] & Cube4Bit [u64; 9] em 0 chutes!', [], [], 0, 0, true);
         return { frames, solved: true, handoffReason };
       }
 
@@ -699,7 +682,7 @@
         const deduced = (81 - unsolved) - clueCount;
         handoffReason = `HANDOFF (>50 livres: ${unsolved})`;
         activeEngine = 'TRIAD';
-        snap('HANDOFF', `Handoff Aumentado (Subband → Triad): ${unsolved} livres (>50). Repassando ${clueCount} pistas + ${deduced} deduções.`, [], [], 0, true);
+        snap('HANDOFF', `Outcome::Deferred -> triad::run_with_masks: ${unsolved} livres (>50). Repasse aumentado (${clueCount} pistas + ${deduced} deduções).`, [], [], 0, 0, true);
       }
 
       let safety = false;
@@ -717,7 +700,7 @@
           safety = true;
           activeEngine = 'TRIAD';
           handoffReason = 'VÁLVULA (>16 chutes)';
-          snap('HANDOFF', 'Válvula de Segurança (>16 chutes): promovendo para Triad SIMD + CSA.', [best], [], 0, true);
+          snap('HANDOFF', 'HYBRID_GUESS_BUDGET (>16): promovendo busca para TState (triad.rs + CSA).', [best], [], 0, 0, true);
         }
 
         const mask = cands[best];
@@ -729,14 +712,14 @@
           vals.set(sv); orig.set(so); cands.set(sc);
           const ok = assign(best, d, 4);
           if (rec) {
-            snap(activeEngine, `CSA Bit-Sliced (Banda ${(best/27)|0}, k=${bestCnt}): testando L${((best/9)|0)+1}C${(best%9)+1} = ${d}.`, [best], [], d);
+            snap(activeEngine, `choose_band_and_value (CSA k=${bestCnt}, Banda ${(best/27)|0}): testando L${((best/9)|0)+1}C${(best%9)+1} = ${d}.`, [best], [], d, subbandBit(best, d));
           }
           if (ok) {
             const p = propagate(activeEngine, activeEngine === 'TRIAD' ? 3 : 2, rec && depth < 4);
             if (p.ok && search(depth + 1)) return true;
             if (!p.ok && rec) {
               orig[p.conflictCell] = 5;
-              snap('BACKTRACK', `Backtrack: conflito em L${((p.conflictCell/9)|0)+1}C${(p.conflictCell%9)+1} com L${((best/9)|0)+1}C${(best%9)+1} = ${d}.`, [best, p.conflictCell], [{ from: best, to: p.conflictCell, digit: d, kind: 'conflict' }], d);
+              snap('BACKTRACK', `Unsat -> Backtrack: máscara zerada em L${((p.conflictCell/9)|0)+1}C${(p.conflictCell%9)+1} ao testar L${((best/9)|0)+1}C${(best%9)+1} = ${d}.`, [best, p.conflictCell], [{ from: best, to: p.conflictCell, digit: d, kind: 'conflict' }], d, 0);
             }
           }
           backtracks++;
@@ -748,30 +731,30 @@
       const solved = search(0);
       if (solved) {
         if (mode === 'auto' && activeEngine === 'SUBBAND') handoffReason = `SUBBAND (${guesses} chutes)`;
-        snap('EXTRACT', `Equilíbrio 55/55 (Σ=405, H=0) via 4-Bit-Slice em ${guesses} chutes e ${backtracks} backtracks.`, [], [], 0, true);
+        snap('EXTRACT', `search_one concluído -> 4-Bit-Slice (b0..b3) & Cube4Bit [u64; 9] (${guesses} chutes CSA, ${backtracks} backtracks).`, [], [], 0, 0, true);
       } else {
-        snap('CONFLICT', 'Configuração sem solução válida.', [], [], 0, true);
+        snap('CONFLICT', 'Unsat: nenhuma solução válida encontrada.', [], [], 0, 0, true);
       }
       return { frames, solved, handoffReason };
     }
 
     // ============================================================================
-    // 3. ESTADO DA SIMULAÇÃO 3D & PLAYBACK V9
+    // 3. ESTADO GLOBAL DA VISUALIZAÇÃO V9
     // ============================================================================
     const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
-    const cellOrigin = Array.from({ length: 9 }, () => Array(9).fill(0)); // 0..5
+    const cellOrigin = Array.from({ length: 9 }, () => Array(9).fill(0));
     const cellCands = Array.from({ length: 9 }, () => Array(9).fill(ALL));
     const isFixed = Array.from({ length: 9 }, () => Array(9).fill(false));
     const hasConflict = Array.from({ length: 9 }, () => Array(9).fill(false));
-    let conflictPairs = [];
+
     let activeTriadBeams = [];
     let activeFocusSet = new Set();
-
+    let activeDirtyMask = 0x7FFFFFF;
     let selectedCell = { r: 0, c: 0 };
-    let activeSliceFilter = 0;
+    let activeDigitFilter = 0; // 0 = todos, 1..9 = plano do dígito d
     let isExploded = false;
     let explodeFactor = 0;
-    let showMagnetsAndCoils = true;
+    let showCandVoxels = true;
     let showTriadBeams = true;
 
     let currentEngine = 'auto';
@@ -784,11 +767,6 @@
     let v9PlayAccum = 0;
     let currentPhase = 'SCAN';
 
-    let annealTimer = null;
-    let coilTemperature = 0;
-    let handoffPulse = 0;
-
-    // --- TOAST ---
     const toastEl = document.getElementById('toast-msg');
     const toastText = document.getElementById('toast-text');
     let toastTimeout = null;
@@ -800,7 +778,6 @@
     }
 
     function getBlockIndex(r, c) { return Math.floor(r / 3) * 3 + Math.floor(c / 3); }
-    function getStratumIndex(val) { return val <= 0 ? -1 : Math.floor((val - 1) / 3); }
     function to4BitBinary(val) { return (val & 0b1111).toString(2).padStart(4, '0'); }
 
     function recomputeLiveCandidates() {
@@ -826,36 +803,21 @@
       }
     }
 
-    function validateHydraulicsAndMagnets() {
+    function validateGrid() {
       let ok = true;
-      conflictPairs = [];
-      const seenPairs = new Set();
       for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) hasConflict[r][c] = false;
-
-      const registerPair = (r1, c1, r2, c2) => {
-        hasConflict[r1][c1] = true;
-        hasConflict[r2][c2] = true;
-        ok = false;
-        const id1 = r1 * 9 + c1, id2 = r2 * 9 + c2;
-        const key = id1 < id2 ? `${id1}-${id2}` : `${id2}-${id1}`;
-        if (!seenPairs.has(key)) {
-          seenPairs.add(key);
-          conflictPairs.push({ r1, c1, r2, c2 });
-        }
-      };
-
       for (let r = 0; r < 9; r++) {
         for (let c = 0; c < 9; c++) {
-          const val = grid[r][c];
-          if (val === 0) continue;
+          const v = grid[r][c];
+          if (v === 0) continue;
           for (let k = 0; k < 9; k++) {
-            if (k !== c && grid[r][k] === val) registerPair(r, c, r, k);
-            if (k !== r && grid[k][c] === val) registerPair(r, c, k, c);
+            if (k !== c && grid[r][k] === v) { hasConflict[r][c] = hasConflict[r][k] = true; ok = false; }
+            if (k !== r && grid[k][c] === v) { hasConflict[r][c] = hasConflict[k][c] = true; ok = false; }
           }
           const br = Math.floor(r / 3) * 3, bc = Math.floor(c / 3) * 3;
           for (let i = br; i < br + 3; i++) {
             for (let j = bc; j < bc + 3; j++) {
-              if ((i !== r || j !== c) && grid[i][j] === val) registerPair(r, c, i, j);
+              if ((i !== r || j !== c) && grid[i][j] === v) { hasConflict[r][c] = hasConflict[i][j] = true; ok = false; }
             }
           }
         }
@@ -863,41 +825,445 @@
       return ok;
     }
 
-    function computeTotalHamiltonian() {
-      let energy = conflictPairs.length * 12;
-      for (let b = 0; b < 9; b++) {
-        const br = Math.floor(b / 3) * 3, bc = (b % 3) * 3;
-        const countK = [0, 0, 0], volK = [0, 0, 0];
-        for (let r = br; r < br + 3; r++) {
-          for (let c = bc; c < bc + 3; c++) {
-            const v = grid[r][c];
-            if (v > 0) {
-              const k = Math.floor((v - 1) / 3);
-              countK[k]++;
-              volK[k] += ((v - 1) % 3) + 1;
-            }
-          }
-        }
-        for (let k = 0; k < 3; k++) energy += Math.abs(countK[k] - 3) * 6 + Math.abs(volK[k] - 6) * 3;
-      }
-      for (let i = 0; i < 9; i++) {
-        let sumR = 0, sumC = 0;
-        for (let j = 0; j < 9; j++) { sumR += grid[i][j]; sumC += grid[j][i]; }
-        energy += Math.abs(sumR - 45) + Math.abs(sumC - 45);
-      }
-      return energy;
-    }
-
-    function stopAllAnimations() {
+    function stopPlayback() {
       v9Playing = false;
       const playBtn = document.getElementById('btn-v9-play');
       if (playBtn) playBtn.innerHTML = '<span>▶</span> Executar V9';
-      if (annealTimer) { clearInterval(annealTimer); annealTimer = null; }
-      coilTemperature = 0;
-      const abw = document.getElementById('anneal-bar-wrap');
-      if (abw) abw.classList.add('hidden');
     }
 
+    // ============================================================================
+    // 4. CONSTRUÇÃO DA CENA 3D THREE.JS (100% ESTRUTURAS REAIS DO RUST V9)
+    // ============================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x04070f);
+    scene.fog = new THREE.FogExp2(0x04070f, 0.013);
+
+    const initW = container.clientWidth || window.innerWidth || 1280;
+    const initH = container.clientHeight || window.innerHeight || 720;
+    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 160);
+    const DEFAULT_CAM_POS = new THREE.Vector3(18.6, 13.8, 20.4);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 2.8, 0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(initW, initH);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    const controls = new THREE.OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.minDistance = 8;
+    controls.maxDistance = 54;
+
+    // Iluminação limpa de CAD técnico
+    scene.add(new THREE.AmbientLight(0x94a3b8, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
+    keyLight.position.set(16, 28, 18);
+    keyLight.castShadow = true;
+    scene.add(keyLight);
+
+    const cyanLight = new THREE.PointLight(0x22d3ee, 1.15, 45);
+    cyanLight.position.set(-15, 10, -12);
+    scene.add(cyanLight);
+
+    const violetLight = new THREE.PointLight(0xa855f7, 0.75, 42);
+    violetLight.position.set(14, 7, 14);
+    scene.add(violetLight);
+
+    const SPACING = 1.16;
+    const BOX_GAP = 0.28;
+    const CUBE_HEIGHT = 9.0;
+
+    function cellXZ(r, c) {
+      const bx = Math.floor(c / 3) - 1;
+      const bz = Math.floor(r / 3) - 1;
+      return [
+        (c - 4) * SPACING + bx * BOX_GAP,
+        (r - 4) * SPACING + bz * BOX_GAP
+      ];
+    }
+
+    const BOARD_SPAN = 9 * SPACING + 2 * BOX_GAP;
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // ----------------------------------------------------------------------------
+    // A. DECK CENTRAL DAS 9 CAIXAS boxen: [C16; 9] + GUIAS DE PLANO DE DÍGITO (1..9)
+    // ----------------------------------------------------------------------------
+    const centerGroup = new THREE.Group();
+    rootGroup.add(centerGroup);
+
+    // 9 Placas de Caixa 3×3 (boxen[0..9])
+    const boxPlates = [];
+    const boxPlateW = 3 * SPACING - 0.06;
+    for (let b = 0; b < 9; b++) {
+      const br = Math.floor(b / 3), bc = b % 3;
+      const [px, pz] = cellXZ(br * 3 + 1, bc * 3 + 1);
+      const mat = new THREE.MeshStandardMaterial({
+        color: br === 1 ? 0x0f1c34 : 0x11182e,
+        metalness: 0.72,
+        roughness: 0.32
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(boxPlateW, 0.24, boxPlateW), mat);
+      mesh.position.set(px, -0.12, pz);
+      mesh.receiveShadow = true;
+      centerGroup.add(mesh);
+
+      const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
+      const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(boxPlateW + 0.02, 0.25, boxPlateW + 0.02)), edgeMat);
+      edges.position.set(px, -0.12, pz);
+      centerGroup.add(edges);
+      boxPlates.push({ mesh, mat, edgeMat });
+    }
+
+    // 9 Guias sutis dos planos de dígito d = 1..9
+    const digitGuides = [];
+    for (let d = 1; d <= 9; d++) {
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_SPAN + 0.2, 0.012, BOARD_SPAN + 0.2)),
+        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: d % 3 === 0 ? 0.24 : 0.07 })
+      );
+      frame.position.y = d;
+      centerGroup.add(frame);
+      digitGuides.push(frame);
+    }
+
+    // Plano translúcido do dígito isolado (quando usuário seleciona D=1..9)
+    const activeDigitPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_SPAN + 0.3, BOARD_SPAN + 0.3),
+      new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.10, side: THREE.DoubleSide, depthWrite: false })
+    );
+    activeDigitPlane.rotation.x = -Math.PI / 2;
+    activeDigitPlane.visible = false;
+    centerGroup.add(activeDigitPlane);
+
+    // ----------------------------------------------------------------------------
+    // B. 81 COLUNAS DE CÉLULAS + VOXELS DE CANDIDATOS 9-BIT (boxen[b] / poss[27])
+    // ----------------------------------------------------------------------------
+    const cellColumns = Array.from({ length: 9 }, () => Array(9).fill(null));
+    const interactiveTargets = [];
+    const candVoxelsGroup = new THREE.Group();
+    centerGroup.add(candVoxelsGroup);
+
+    const pillarGeo = new THREE.BoxGeometry(0.66, 1.0, 0.66);
+    const hitGeo = new THREE.BoxGeometry(0.84, CUBE_HEIGHT, 0.84);
+    const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.0, depthWrite: false });
+    const candVoxelGeo = new THREE.BoxGeometry(0.32, 0.32, 0.32);
+
+    // Sprite generator for crisp digit labels on top of solved pillars
+    const digitTextures = {};
+    function getDigitTexture(d, bgHex, fgHex) {
+      const key = `${d}_${bgHex}_${fgHex}`;
+      if (digitTextures[key]) return digitTextures[key];
+      const cvs = document.createElement('canvas');
+      cvs.width = 128; cvs.height = 128;
+      const c2 = cvs.getContext('2d');
+      c2.fillStyle = bgHex;
+      c2.fillRect(0, 0, 128, 128);
+      c2.strokeStyle = 'rgba(255,255,255,0.45)';
+      c2.lineWidth = 6;
+      c2.strokeRect(4, 4, 120, 120);
+      c2.font = 'bold 80px JetBrains Mono, monospace';
+      c2.textAlign = 'center';
+      c2.textBaseline = 'middle';
+      c2.fillStyle = fgHex;
+      c2.fillText(String(d), 64, 68);
+      const tex = new THREE.CanvasTexture(cvs);
+      digitTextures[key] = tex;
+      return tex;
+    }
+
+    const capGeo = new THREE.PlaneGeometry(0.64, 0.64);
+    capGeo.rotateX(-Math.PI / 2);
+
+    for (let r = 0; r < 9; r++) {
+      for (let c = 0; c < 9; c++) {
+        const [x, z] = cellXZ(r, c);
+
+        // Invisible click hitbox covering the full cell column
+        const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+        hitMesh.position.set(x, CUBE_HEIGHT * 0.5, z);
+        hitMesh.userData = { r, c };
+        centerGroup.add(hitMesh);
+        interactiveTargets.push(hitMesh);
+
+        // Solved value pillar (rises smoothly to height = digit 1..9)
+        const pillarMat = new THREE.MeshPhysicalMaterial({
+          color: 0x38bdf8,
+          emissive: 0x0284c7,
+          emissiveIntensity: 0.32,
+          transparent: true,
+          opacity: 0.88,
+          roughness: 0.18,
+          metalness: 0.2
+        });
+        const pillarMesh = new THREE.Mesh(pillarGeo, pillarMat);
+        pillarMesh.position.set(x, 0.01, z);
+        pillarMesh.scale.y = 0.01;
+        pillarMesh.visible = false;
+        pillarMesh.castShadow = true;
+        pillarMesh.userData = { r, c };
+        centerGroup.add(pillarMesh);
+        interactiveTargets.push(pillarMesh);
+
+        // Top digit cap displaying exact digit 1..9
+        const capMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.96 });
+        const capMesh = new THREE.Mesh(capGeo, capMat);
+        capMesh.visible = false;
+        centerGroup.add(capMesh);
+
+        // Selection base frame
+        const selRingMat = new THREE.LineBasicMaterial({ color: 0x34d399, transparent: true, opacity: 0.0 });
+        const selRing = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.BoxGeometry(0.86, 0.06, 0.86)),
+          selRingMat
+        );
+        selRing.position.set(x, 0.03, z);
+        centerGroup.add(selRing);
+
+        // 9 Candidate Bit Voxels (d = 1..9) for unsolved cells
+        const voxels = [];
+        for (let d = 1; d <= 9; d++) {
+          const vMat = new THREE.MeshStandardMaterial({
+            color: 0x64748b,
+            emissive: 0x0ea5e9,
+            emissiveIntensity: 0.25,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.25
+          });
+          const vMesh = new THREE.Mesh(candVoxelGeo, vMat);
+          vMesh.position.set(x, d, z);
+          candVoxelsGroup.add(vMesh);
+          voxels.push({ mesh: vMesh, mat: vMat, digit: d });
+        }
+
+        cellColumns[r][c] = {
+          x, z,
+          pillarMesh, pillarMat,
+          capMesh, capMat,
+          selRingMat,
+          voxels,
+          currentY: 0.0,
+          targetY: 0.0
+        };
+      }
+    }
+
+    // ----------------------------------------------------------------------------
+    // C. MARGENS DE TRÍADE C16 (4×4) EM CADA CAIXA — lanes 3,7,11 e 12,13,14 de triad.rs
+    // ----------------------------------------------------------------------------
+    const marginsGroup = new THREE.Group();
+    centerGroup.add(marginsGroup);
+    const boxMargins = []; // [b] -> { hTriads[3], vTriads[3] }
+
+    for (let b = 0; b < 9; b++) {
+      const br = Math.floor(b / 3), bc = b % 3;
+      const hTriads = [], vTriads = [];
+      // 3 horizontal triad margin bars (lanes 3, 7, 11) on the right edge of box b
+      const [rightX] = cellXZ(br * 3, bc * 3 + 2);
+      for (let lr = 0; lr < 3; lr++) {
+        const [, rz] = cellXZ(br * 3 + lr, bc * 3);
+        const mat = new THREE.MeshStandardMaterial({ color: 0x818cf8, emissive: 0x4f46e5, emissiveIntensity: 0.4, transparent: true, opacity: 0.7 });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, 0.72), mat);
+        mesh.position.set(rightX + 0.56, 0.10, rz);
+        marginsGroup.add(mesh);
+        hTriads.push({ mesh, mat });
+      }
+      // 3 vertical triad margin bars (lanes 12, 13, 14) on the front edge of box b
+      const [, frontZ] = cellXZ(br * 3 + 2, bc * 3);
+      for (let lc = 0; lc < 3; lc++) {
+        const [cx] = cellXZ(br * 3, bc * 3 + lc);
+        const mat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.4, transparent: true, opacity: 0.7 });
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.16, 0.14), mat);
+        mesh.position.set(cx, 0.10, frontZ + 0.56);
+        marginsGroup.add(mesh);
+        vTriads.push({ mesh, mat });
+      }
+      boxMargins.push({ hTriads, vTriads });
+    }
+
+    // ----------------------------------------------------------------------------
+    // D. 6 BANDAS S3 REAIS DE TState.bands: [[Band; 3]; 2] (3 Horizontais + 3 Verticais)
+    // ----------------------------------------------------------------------------
+    const bandsGroup = new THREE.Group();
+    centerGroup.add(bandsGroup);
+    const bandPanels = { h: [], v: [] }; // each has 6 S3 config bars + unsolved bar
+
+    const [minX, minZ] = cellXZ(0, 0);
+    const [maxX, maxZ] = cellXZ(8, 8);
+
+    // 3 Bandas Horizontais (bands[0][0..2]) ao longo da borda esquerda (X < minX)
+    for (let hb = 0; hb < 3; hb++) {
+      const [, midZ] = cellXZ(hb * 3 + 1, 0);
+      const grp = new THREE.Group();
+      grp.position.set(minX - 1.55, 0.0, midZ);
+      bandsGroup.add(grp);
+
+      const frameMat = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.5 });
+      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.95, 0.22, 3 * SPACING - 0.14)), frameMat));
+
+      // 6 barras representando as 6 configurações S3 (configurations: C8)
+      const permBars = [];
+      for (let p = 0; p < 6; p++) {
+        const pMat = new THREE.MeshStandardMaterial({ color: 0x22d3ee, emissive: 0x0891b2, emissiveIntensity: 0.45, roughness: 0.25 });
+        const pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.0, 0.36), pMat);
+        pMesh.position.set(0, 0.5, (p - 2.5) * 0.50);
+        grp.add(pMesh);
+        permBars.push({ mesh: pMesh, mat: pMat, currentH: 0.5, targetH: 0.5 });
+      }
+      bandPanels.h.push({ group: grp, basePos: grp.position.clone(), frameMat, permBars });
+    }
+
+    // 3 Bandas Verticais / Stacks (bands[1][0..2]) ao longo da borda frontal (Z > maxZ)
+    for (let vb = 0; vb < 3; vb++) {
+      const [midX] = cellXZ(0, vb * 3 + 1);
+      const grp = new THREE.Group();
+      grp.position.set(midX, 0.0, maxZ + 1.55);
+      bandsGroup.add(grp);
+
+      const frameMat = new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.5 });
+      grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(3 * SPACING - 0.14, 0.22, 0.95)), frameMat));
+
+      const permBars = [];
+      for (let p = 0; p < 6; p++) {
+        const pMat = new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.45, roughness: 0.25 });
+        const pMesh = new THREE.Mesh(new THREE.BoxGeometry(0.36, 1.0, 0.26), pMat);
+        pMesh.position.set((p - 2.5) * 0.50, 0.5, 0);
+        grp.add(pMesh);
+        permBars.push({ mesh: pMesh, mat: pMat, currentH: 0.5, targetH: 0.5 });
+      }
+      bandPanels.v.push({ group: grp, basePos: grp.position.clone(), frameMat, permBars });
+    }
+
+    // ----------------------------------------------------------------------------
+    // E. FEIXES 3D DE TRÍADE POSITIVA (hv_pos / NEIGH_OK) E CONTRADIÇÃO (Unsat)
+    // ----------------------------------------------------------------------------
+    const triadBeamsGroup = new THREE.Group();
+    centerGroup.add(triadBeamsGroup);
+    const triadTubeMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.92 });
+    const conflictTubeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.95 });
+    const beamTipGeo = new THREE.SphereGeometry(0.18, 12, 12);
+
+    function rebuildV9Beams() {
+      while (triadBeamsGroup.children.length > 0) {
+        const ch = triadBeamsGroup.children[0];
+        if (ch.geometry && ch.geometry !== beamTipGeo) ch.geometry.dispose();
+        triadBeamsGroup.remove(ch);
+      }
+      if (!showTriadBeams || activeTriadBeams.length === 0) return;
+      activeTriadBeams.forEach(bm => {
+        const [x1, z1] = cellXZ((bm.from / 9) | 0, bm.from % 9);
+        const [x2, z2] = cellXZ((bm.to / 9) | 0, bm.to % 9);
+        const yLv = bm.digit || 5;
+        const start = new THREE.Vector3(x1, yLv, z1);
+        const end = new THREE.Vector3(x2, yLv, z2);
+        const mid = start.clone().lerp(end, 0.5);
+        mid.y += 1.35;
+        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+        const mat = bm.kind === 'conflict' ? conflictTubeMat : triadTubeMat;
+        triadBeamsGroup.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 24, 0.065, 8, false), mat));
+        const tip = new THREE.Mesh(beamTipGeo, mat);
+        tip.position.copy(end);
+        triadBeamsGroup.add(tip);
+      });
+    }
+
+    // ----------------------------------------------------------------------------
+    // F. CAMADAS DE MEMÓRIA REAIS ABAIXO DO DECK (SOMENTE O QUE EXISTE NO CÓDIGO)
+    //    - Plano -1: State.poss: [u32; 27] (3 bandas × 9 dígitos) + dirty: u32
+    //    - Plano -2: 4-Bit-Slice Extraction (b0, b1, b2, b3) -> Cube4Bit [u64; 9]
+    // ----------------------------------------------------------------------------
+    const subbandPlaneGroup = new THREE.Group();
+    const SUBBAND_BASE_Y = -1.55;
+    subbandPlaneGroup.position.y = SUBBAND_BASE_Y;
+    rootGroup.add(subbandPlaneGroup);
+
+    // Base frame for poss[27]
+    subbandPlaneGroup.add(new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_SPAN + 0.2, 0.14, BOARD_SPAN + 0.2)),
+      new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.42 })
+    ));
+
+    // 27 Subband Tiles (3 horizontal bands × 9 digits)
+    const subbandTiles = [];
+    const sbTileW = (BOARD_SPAN - 0.8) / 9;
+    const sbTileD = (BOARD_SPAN - 0.8) / 3;
+    for (let sb = 0; sb < 27; sb++) {
+      const band = Math.floor(sb / 9);
+      const digit = sb % 9;
+      const tx = (digit - 4) * (sbTileW + 0.06);
+      const tz = (band - 1) * (sbTileD + 0.18);
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0x0891b2, emissive: 0x06b6d4, emissiveIntensity: 0.28,
+        transparent: true, opacity: 0.55, roughness: 0.25
+      });
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(sbTileW - 0.04, 0.28, sbTileD - 0.08), mat);
+      mesh.position.set(tx, 0, tz);
+      subbandPlaneGroup.add(mesh);
+      subbandTiles.push({ mesh, mat, band, digit });
+    }
+
+    // Plano -2: 4-Bit-Slice Extraction (b0, b1, b2, b3) -> Cube4Bit [u64; 9]
+    const bitSliceGroup = new THREE.Group();
+    const BITSLICE_BASE_Y = -3.15;
+    bitSliceGroup.position.y = BITSLICE_BASE_Y;
+    rootGroup.add(bitSliceGroup);
+
+    const sliceColors = [0x10b981, 0x14b8a6, 0x06b6d4, 0x38bdf8];
+    const bitSlicePlanes = [];
+    for (let bit = 0; bit < 4; bit++) {
+      const sGroup = new THREE.Group();
+      const baseY = -bit * 0.42;
+      sGroup.position.y = baseY;
+      bitSliceGroup.add(sGroup);
+
+      const frame = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_SPAN + 0.1, 0.04, BOARD_SPAN + 0.1)),
+        new THREE.LineBasicMaterial({ color: sliceColors[bit], transparent: true, opacity: 0.45 })
+      );
+      sGroup.add(frame);
+
+      const cells = [];
+      const bGeo = new THREE.BoxGeometry(0.56, 0.09, 0.56);
+      for (let i = 0; i < 81; i++) {
+        const [x, z] = cellXZ((i / 9) | 0, i % 9);
+        const m = new THREE.MeshBasicMaterial({ color: sliceColors[bit], transparent: true, opacity: 0.12 });
+        const box = new THREE.Mesh(bGeo, m);
+        box.position.set(x, 0, z);
+        sGroup.add(box);
+        cells.push({ mesh: box, mat: m });
+      }
+      bitSlicePlanes.push({ group: sGroup, baseY, bit, cells });
+    }
+
+    // RAYCASTER — SELEÇÃO DE CÉLULA
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let downCoords = { x: 0, y: 0 };
+
+    renderer.domElement.addEventListener('pointerdown', (e) => { downCoords = { x: e.clientX, y: e.clientY }; });
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (Math.hypot(e.clientX - downCoords.x, e.clientY - downCoords.y) > 6) return;
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveTargets, false);
+      if (hits.length > 0 && hits[0].object.userData) {
+        selectedCell = { r: hits[0].object.userData.r, c: hits[0].object.userData.c };
+        updateAllState();
+      }
+    });
+
+    // ============================================================================
+    // 5. ATUALIZAÇÃO 1-PARA-1 COM AS ESTRUTURAS RUST V9
+    // ============================================================================
     function applyV9Frame(idx) {
       if (!v9Trace || !v9Trace.frames.length) return;
       v9StepIdx = Math.max(0, Math.min(v9Trace.frames.length - 1, idx));
@@ -905,6 +1271,7 @@
       currentPhase = f.phase;
       activeTriadBeams = f.beams || [];
       activeFocusSet = new Set(f.focusCells || []);
+      activeDirtyMask = f.dirtyMask || 0;
 
       for (let i = 0; i < 81; i++) {
         const r = (i / 9) | 0, c = i % 9;
@@ -917,12 +1284,12 @@
         const fc = f.focusCells[0];
         selectedCell = { r: (fc / 9) | 0, c: fc % 9 };
       }
-      if (f.phase === 'HANDOFF') handoffPulse = 1.0;
 
       document.getElementById('v9-scrub').value = v9StepIdx;
       document.getElementById('v9-step-counter').textContent = `${v9StepIdx} / ${v9Trace.frames.length - 1}`;
       document.getElementById('v9-step-caption').textContent = f.text;
-      document.getElementById('stat-csa').textContent = `${f.guesses} / ${f.triadCount}`;
+      document.getElementById('stat-csa').textContent = `${f.guesses} / ${f.backtracks}`;
+      document.getElementById('stat-triads').textContent = String(f.triadCount);
 
       updatePipelineHUD(f.phase);
       updateAllState();
@@ -941,7 +1308,7 @@
 
       if (phase === 'SCAN') {
         document.getElementById('pn-scan').className = active;
-        phaseDot.className = 'w-2.5 h-2.5 rounded-full bg-sky-400 animate-pulse shadow-[0_0_12px_#38bdf8]';
+        phaseDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse shadow-[0_0_12px_#fbbf24]';
       } else if (phase === 'SUBBAND') {
         document.getElementById('pn-scan').className = done;
         document.getElementById('pn-sub').className = active;
@@ -973,767 +1340,282 @@
       }
     }
 
-    function rebuildV9TraceFromClues(cluesArr, initialShowcase = false) {
-      v9Trace = solveV9WithTrace(cluesArr, currentEngine);
-      const maxIdx = Math.max(0, v9Trace.frames.length - 1);
-      document.getElementById('v9-scrub').max = maxIdx;
-      document.getElementById('v9-route-tag').textContent = `Rota: ${v9Trace.handoffReason}`;
-      let startIdx = 0;
-      if (initialShowcase) {
-        const beamIdx = v9Trace.frames.findIndex(f => f.beams && f.beams.length > 0);
-        if (beamIdx > 0) startIdx = beamIdx;
-      }
-      applyV9Frame(startIdx);
-    }
-
-    function loadPuzzleLine(line, label, initialShowcase = false) {
-      stopAllAnimations();
-      const clues = parseLine(line);
-      if (!clues) return;
-      for (let i = 0; i < 81; i++) {
-        const r = (i / 9) | 0, c = i % 9;
-        isFixed[r][c] = clues[i] !== 0;
-      }
-      rebuildV9TraceFromClues(clues, initialShowcase);
-      if (label) showToast(label);
-    }
-
-    // --- PULSO MAGNÉTICO (SIMULATED ANNEALING — COMPARAÇÃO FÍSICA V1–V8) ---
-    function startMagneticAnnealing() {
-      stopAllAnimations();
-      if (!v9Trace || !v9Trace.solved) {
-        showToast('Sem estado fundamental válido para as pistas atuais!');
-        return;
-      }
-      const solVals = v9Trace.frames[v9Trace.frames.length - 1].vals;
-      activeTriadBeams = [];
-      activeFocusSet = new Set();
-
-      if (!showMagnetsAndCoils) {
-        showMagnetsAndCoils = true;
-        coilsGroup.visible = true;
-        const magBtn = document.getElementById('vis-magnets');
-        magBtn.className = 'layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-amber-500/20 border-amber-400/50 text-amber-200';
-        magBtn.lastElementChild.textContent = 'ON';
-      }
-
-      const barWrap = document.getElementById('anneal-bar-wrap');
-      const barEl = document.getElementById('anneal-bar');
-      const pctEl = document.getElementById('anneal-pct');
-      const badge = document.getElementById('status-badge');
-      barWrap.classList.remove('hidden');
-      badge.textContent = 'Annealing Ativo';
-      badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-amber-500/25 text-amber-300 border border-amber-500/50';
-      document.getElementById('v9-step-caption').textContent = 'Pulso Magnético (Annealing nas 3 bobinas de cobre): resfriando H(z) → 0...';
-
-      const totalTicks = 44;
-      let tick = 0;
-      annealTimer = setInterval(() => {
-        tick++;
-        const progress = tick / totalTicks;
-        coilTemperature = Math.max(0, 1 - progress);
-        const pct = Math.round(coilTemperature * 100);
-        barEl.style.width = `${pct}%`;
-        pctEl.textContent = `${pct}% · ${(coilTemperature * 4.2).toFixed(2)} K`;
-
-        const settleProb = Math.pow(progress, 1.5);
-        for (let r = 0; r < 9; r++) {
-          for (let c = 0; c < 9; c++) {
-            if (isFixed[r][c]) continue;
-            const i = r * 9 + c;
-            if (tick === totalTicks || Math.random() < settleProb) {
-              grid[r][c] = solVals[i];
-              cellOrigin[r][c] = 2;
-            } else {
-              grid[r][c] = Math.floor(Math.random() * 9) + 1;
-              cellOrigin[r][c] = 4;
-            }
-          }
-        }
-        recomputeLiveCandidates();
-        updateAllState();
-
-        if (tick >= totalTicks) {
-          stopAllAnimations();
-          applyV9Frame(v9Trace.frames.length - 1);
-          showToast('Estado Fundamental Atingido: 55/55 tanques equilibrados · H(z) = 0!');
-        }
-      }, 60);
-    }
-
-    // ============================================================================
-    // 4. CONSTRUÇÃO DA CENA 3D THREE.JS (55 RESERVATÓRIOS + FEIXES V9)
-    // ============================================================================
-    const container = document.getElementById('canvas-container');
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x04070f);
-    scene.fog = new THREE.FogExp2(0x04070f, 0.013);
-
-    const initW = container.clientWidth || window.innerWidth || 1280;
-    const initH = container.clientHeight || window.innerHeight || 720;
-    const camera = new THREE.PerspectiveCamera(42, initW / initH, 0.1, 160);
-    const DEFAULT_CAM_POS = new THREE.Vector3(19.2, 14.2, 20.8);
-    const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 1.8, 0);
-    camera.position.copy(DEFAULT_CAM_POS);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setSize(initW, initH);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.appendChild(renderer.domElement);
-
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
-    controls.target.copy(DEFAULT_CAM_TARGET);
-    controls.minDistance = 9;
-    controls.maxDistance = 55;
-
-    // Iluminação
-    scene.add(new THREE.AmbientLight(0x94a3b8, 0.78));
-
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    keyLight.position.set(16, 28, 18);
-    keyLight.castShadow = true;
-    keyLight.shadow.mapSize.width = 1024;
-    keyLight.shadow.mapSize.height = 1024;
-    scene.add(keyLight);
-
-    const cyanLight = new THREE.PointLight(0x22d3ee, 1.25, 44);
-    cyanLight.position.set(-14, 9, -12);
-    scene.add(cyanLight);
-
-    const violetLight = new THREE.PointLight(0xa855f7, 0.6, 40);
-    violetLight.position.set(14, 6, -12);
-    scene.add(violetLight);
-
-    const amberCoilLight = new THREE.PointLight(0xf59e0b, 0.0, 38);
-    amberCoilLight.position.set(0, 4.5, 0);
-    scene.add(amberCoilLight);
-
-    // Constantes Geométricas
-    const SPACING = 1.16;
-    const OFFSET = (9 - 1) * SPACING * 0.5;
-    const CUBE_HEIGHT = 9.0;
-    const BOARD_SPAN = 9 * SPACING;
-
-    const rootGroup = new THREE.Group();
-    scene.add(rootGroup);
-
-    // A. CUBO CENTRAL 9×9×9 + 27 SUB-CUBOS INTERNOS 3×3×3 + 81 PISTÕES POLARES
-    const centerGroup = new THREE.Group();
-    rootGroup.add(centerGroup);
-
-    const deckMesh = new THREE.Mesh(
-      new THREE.BoxGeometry(BOARD_SPAN + 0.75, 0.28, BOARD_SPAN + 0.75),
-      new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.78, roughness: 0.28 })
-    );
-    deckMesh.position.y = -0.14;
-    deckMesh.receiveShadow = true;
-    centerGroup.add(deckMesh);
-
-    // Placas Divisorias Internas entre os Estratos k=0, k=1 e k=2 (Y=3.0 e Y=6.0)
-    [3.0, 6.0].forEach(divY => {
-      const divPlate = new THREE.Mesh(
-        new THREE.BoxGeometry(BOARD_SPAN + 0.24, 0.06, BOARD_SPAN + 0.24),
-        new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.20, roughness: 0.15, depthWrite: false })
-      );
-      divPlate.position.y = divY;
-      centerGroup.add(divPlate);
-    });
-
-    // Linhas Guia das 9 Fatias Horizontais Z=1..9
-    const sliceGuides = [];
-    for (let z = 1; z <= 9; z++) {
-      const frame = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(BOARD_SPAN + 0.2, 0.015, BOARD_SPAN + 0.2)),
-        new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: z % 3 === 0 ? 0.32 : 0.08 })
-      );
-      frame.position.y = z;
-      centerGroup.add(frame);
-      sliceGuides.push(frame);
-    }
-
-    // 27 SUB-CUBOS INTERNOS 3×3×3
-    const internalSubCubesGroup = new THREE.Group();
-    centerGroup.add(internalSubCubesGroup);
-    const internalSubCubes = Array.from({ length: 9 }, () => Array(3).fill(null));
-    const subCubeW = 3 * SPACING - 0.14;
-    const subCubeH = 2.86;
-    const subCubeGeo = new THREE.BoxGeometry(subCubeW, subCubeH, subCubeW);
-    const subCubeEdgesGeo = new THREE.EdgesGeometry(subCubeGeo);
-
-    for (let b = 0; b < 9; b++) {
-      const br = Math.floor(b / 3), bc = b % 3;
-      const px = (bc * 3 + 1) * SPACING - OFFSET;
-      const pz = (br * 3 + 1) * SPACING - OFFSET;
-      for (let k = 0; k < 3; k++) {
-        const baseY = k * 3.0 + 1.5;
-        const scGroup = new THREE.Group();
-        scGroup.position.set(px, baseY, pz);
-        internalSubCubesGroup.add(scGroup);
-
-        const wallMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.08, roughness: 0.12, depthWrite: false });
-        scGroup.add(new THREE.Mesh(subCubeGeo, wallMat));
-
-        const edgeMat = new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.34 });
-        scGroup.add(new THREE.LineSegments(subCubeEdgesGeo, edgeMat));
-
-        const fluidMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, emissive: 0x0369a1, emissiveIntensity: 0.25, transparent: true, opacity: 0.22, roughness: 0.2, depthWrite: false });
-        const fluidMesh = new THREE.Mesh(new THREE.BoxGeometry(subCubeW - 0.12, 1.0, subCubeW - 0.12), fluidMat);
-        scGroup.add(fluidMesh);
-
-        internalSubCubes[b][k] = { group: scGroup, baseY, b, k, height: subCubeH, fluidMesh, fluidMat, edgeMat, wallMat, currentRatio: 0.1, targetRatio: 0.1 };
-      }
-    }
-
-    // 3 BOBINAS ELETROMAGNÉTICAS DE COBRE EXTERNAS
-    const coilsGroup = new THREE.Group();
-    centerGroup.add(coilsGroup);
-    const copperCoils = [];
-    const coilTubeGeo = new THREE.TorusGeometry(BOARD_SPAN * 0.74, 0.14, 16, 64);
-    coilTubeGeo.rotateX(Math.PI / 2);
-
-    [1.5, 4.5, 7.5].forEach((cy) => {
-      const coilMat = new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.25, metalness: 0.88, roughness: 0.22 });
-      const coilMesh = new THREE.Mesh(coilTubeGeo, coilMat);
-      coilMesh.position.y = cy;
-      coilsGroup.add(coilMesh);
-      copperCoils.push({ mesh: coilMesh, mat: coilMat });
-    });
-
-    // 81 CILINDROS, ANÉIS DE QUANTIZAÇÃO / CANDIDATOS (Z=1..9) E PISTÕES POLARES
-    const pistonObjects = Array.from({ length: 9 }, () => Array(9).fill(null));
-    const interactiveTargets = [];
-    const cylGeo = new THREE.CylinderGeometry(0.36, 0.36, CUBE_HEIGHT, 20, 1, true);
-    const headGeo = new THREE.CylinderGeometry(0.29, 0.29, 0.34, 24);
-    const rodGeo = new THREE.CylinderGeometry(0.075, 0.075, 1.0, 10);
-    const polarMagnetGeo = new THREE.TorusGeometry(0.325, 0.048, 12, 28);
-    polarMagnetGeo.rotateX(Math.PI / 2);
-    const quantRingGeo = new THREE.TorusGeometry(0.37, 0.024, 8, 24);
-    quantRingGeo.rotateX(Math.PI / 2);
-
-    for (let r = 0; r < 9; r++) {
-      for (let c = 0; c < 9; c++) {
-        const x = c * SPACING - OFFSET;
-        const z = r * SPACING - OFFSET;
-        const cellGroup = new THREE.Group();
-        cellGroup.position.set(x, 0, z);
-        centerGroup.add(cellGroup);
-
-        const cylMat = new THREE.MeshPhysicalMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.09, roughness: 0.15, side: THREE.DoubleSide, depthWrite: false });
-        const cylMesh = new THREE.Mesh(cylGeo, cylMat);
-        cylMesh.position.y = CUBE_HEIGHT * 0.5;
-        cylMesh.userData = { r, c };
-        cellGroup.add(cylMesh);
-        interactiveTargets.push(cylMesh);
-
-        // 9 Anéis de Quantização / Candidatos 9-bit (Z=1..9)
-        const quantGroup = new THREE.Group();
-        quantGroup.visible = false;
-        cellGroup.add(quantGroup);
-        const quantRings = [];
-        for (let lv = 1; lv <= 9; lv++) {
-          const qMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.35 });
-          const qMesh = new THREE.Mesh(quantRingGeo, qMat);
-          qMesh.position.y = lv;
-          quantGroup.add(qMesh);
-          quantRings.push({ mesh: qMesh, mat: qMat, level: lv });
-        }
-
-        const rodMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
-        const upperRod = new THREE.Mesh(rodGeo, rodMat);
-        const lowerRod = new THREE.Mesh(rodGeo, rodMat);
-        cellGroup.add(upperRod);
-        cellGroup.add(lowerRod);
-
-        const headMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35, metalness: 0.75, roughness: 0.2 });
-        const headMesh = new THREE.Mesh(headGeo, headMat);
-        headMesh.position.y = 0.22;
-        headMesh.castShadow = true;
-        headMesh.userData = { r, c };
-        cellGroup.add(headMesh);
-        interactiveTargets.push(headMesh);
-
-        const magnetMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.45, metalness: 0.85, roughness: 0.2 });
-        const magnetRing = new THREE.Mesh(polarMagnetGeo, magnetMat);
-        magnetRing.position.y = 0.22;
-        cellGroup.add(magnetRing);
-
-        pistonObjects[r][c] = {
-          cylinder: cylMesh, cylMat, quantGroup, quantRings,
-          upperRod, lowerRod, head: headMesh, headMat, magnetRing, magnetMat,
-          currentY: 0.22, targetY: 0.22
-        };
-      }
-    }
-
-    // Arcos Vermelhos de Repulsão Magnética
-    const repulsionArcsGroup = new THREE.Group();
-    centerGroup.add(repulsionArcsGroup);
-    const repulsionLineMat = new THREE.LineBasicMaterial({ color: 0xff2a55, transparent: true, opacity: 0.92 });
-
-    // Feixes 3D de Mensagem de Tríade Positiva V9 (hv_pos) e Conflito DPLL
-    const triadBeamsGroup = new THREE.Group();
-    centerGroup.add(triadBeamsGroup);
-    const triadTubeMat = new THREE.MeshBasicMaterial({ color: 0xe879f9, transparent: true, opacity: 0.92 });
-    const conflictTubeMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.95 });
-    const beamTipGeo = new THREE.SphereGeometry(0.18, 12, 12);
-
-    function rebuildV9TriadBeams() {
-      while (triadBeamsGroup.children.length > 0) {
-        const ch = triadBeamsGroup.children[0];
-        if (ch.geometry && ch.geometry !== beamTipGeo) ch.geometry.dispose();
-        triadBeamsGroup.remove(ch);
-      }
-      if (!showTriadBeams || activeTriadBeams.length === 0) return;
-
-      activeTriadBeams.forEach(bm => {
-        const r1 = (bm.from / 9) | 0, c1 = bm.from % 9;
-        const r2 = (bm.to / 9) | 0, c2 = bm.to % 9;
-        const yLv = bm.digit || 5;
-        const start = new THREE.Vector3(c1 * SPACING - OFFSET, yLv, r1 * SPACING - OFFSET);
-        const end = new THREE.Vector3(c2 * SPACING - OFFSET, yLv, r2 * SPACING - OFFSET);
-        const mid = start.clone().lerp(end, 0.5);
-        mid.y += 1.25;
-
-        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-        const tubeGeo = new THREE.TubeGeometry(curve, 24, 0.065, 8, false);
-        const mat = bm.kind === 'conflict' ? conflictTubeMat : triadTubeMat;
-        triadBeamsGroup.add(new THREE.Mesh(tubeGeo, mat));
-
-        const tip = new THREE.Mesh(beamTipGeo, mat);
-        tip.position.copy(end);
-        triadBeamsGroup.add(tip);
-      });
-    }
-
-    function rebuildRepulsionArcs() {
-      while (repulsionArcsGroup.children.length > 0) {
-        const child = repulsionArcsGroup.children[0];
-        child.geometry.dispose();
-        repulsionArcsGroup.remove(child);
-      }
-      if (!showMagnetsAndCoils || conflictPairs.length === 0) return;
-
-      conflictPairs.forEach(({ r1, c1, r2, c2 }) => {
-        const p1 = pistonObjects[r1][c1], p2 = pistonObjects[r2][c2];
-        const start = new THREE.Vector3(c1 * SPACING - OFFSET, p1.currentY, r1 * SPACING - OFFSET);
-        const end = new THREE.Vector3(c2 * SPACING - OFFSET, p2.currentY, r2 * SPACING - OFFSET);
-        const mid = start.clone().lerp(end, 0.5);
-        mid.y += 0.55;
-        const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-        repulsionArcsGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(16)), repulsionLineMat));
-      });
-    }
-
-    // B. CAMADA SUPERIOR: 1 TANQUE HIDRÁULICO GLOBAL ÚNICO (405)
-    const topTankGroup = new THREE.Group();
-    const TOP_TANK_BASE_Y = CUBE_HEIGHT + 0.85;
-    topTankGroup.position.y = TOP_TANK_BASE_Y;
-    rootGroup.add(topTankGroup);
-
-    const topW = BOARD_SPAN + 0.6, topH = 1.5;
-    const topManifold = new THREE.Mesh(
-      new THREE.BoxGeometry(topW + 0.14, 0.2, topW + 0.14),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.8, roughness: 0.25 })
-    );
-    topManifold.position.y = -topH * 0.5 - 0.1;
-    topTankGroup.add(topManifold);
-
-    const topGlassGeo = new THREE.BoxGeometry(topW, topH, topW);
-    topTankGroup.add(new THREE.Mesh(topGlassGeo, new THREE.MeshPhysicalMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.14, roughness: 0.1, depthWrite: false })));
-
-    const topTankEdges = new THREE.LineSegments(
-      new THREE.EdgesGeometry(topGlassGeo),
-      new THREE.LineBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.55 })
-    );
-    topTankGroup.add(topTankEdges);
-
-    const topTargetLine = new THREE.LineSegments(
-      new THREE.EdgesGeometry(new THREE.BoxGeometry(topW + 0.04, 0.02, topW + 0.04)),
-      new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.8 })
-    );
-    topTargetLine.position.y = topH * 0.36;
-    topTankGroup.add(topTargetLine);
-
-    const topWaterSurfGeo = new THREE.PlaneGeometry(topW - 0.14, topW - 0.14, 24, 24);
-    topWaterSurfGeo.rotateX(-Math.PI / 2);
-    const topWaterSurfMat = new THREE.MeshPhysicalMaterial({ color: 0x0ea5e9, emissive: 0x0369a1, emissiveIntensity: 0.35, transparent: true, opacity: 0.62, roughness: 0.15, side: THREE.DoubleSide });
-    const topWaterSurf = new THREE.Mesh(topWaterSurfGeo, topWaterSurfMat);
-    topTankGroup.add(topWaterSurf);
-
-    const topWaterVolMat = new THREE.MeshBasicMaterial({ color: 0x0284c7, transparent: true, opacity: 0.25, depthWrite: false });
-    const topWaterVol = new THREE.Mesh(new THREE.BoxGeometry(topW - 0.16, 1.0, topW - 0.16), topWaterVolMat);
-    topTankGroup.add(topWaterVol);
-
-    // C. CAMADAS INFERIORES EXTERNAS: 27 TANQUES (BLOCOS, LINHAS, COLUNAS)
-    function createExternalSubTank(parent, width, height, depth, posX, posY, posZ, baseColorHex) {
-      const group = new THREE.Group();
-      group.position.set(posX, posY, posZ);
-      parent.add(group);
-
-      const cap = new THREE.Mesh(
-        new THREE.BoxGeometry(width + 0.06, 0.1, depth + 0.06),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.75, roughness: 0.3 })
-      );
-      cap.position.y = height * 0.5 + 0.05;
-      group.add(cap);
-
-      const boxGeo = new THREE.BoxGeometry(width, height, depth);
-      group.add(new THREE.Mesh(boxGeo, new THREE.MeshPhysicalMaterial({ color: baseColorHex, transparent: true, opacity: 0.14, roughness: 0.12, depthWrite: false })));
-
-      const edgeMat = new THREE.LineBasicMaterial({ color: baseColorHex, transparent: true, opacity: 0.45 });
-      group.add(new THREE.LineSegments(new THREE.EdgesGeometry(boxGeo), edgeMat));
-
-      const targetMarker = new THREE.LineSegments(
-        new THREE.EdgesGeometry(new THREE.BoxGeometry(width + 0.02, 0.015, depth + 0.02)),
-        new THREE.LineBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.45 })
-      );
-      targetMarker.position.y = -height * 0.5 + height * 0.82;
-      group.add(targetMarker);
-
-      const fluidMat = new THREE.MeshStandardMaterial({ color: baseColorHex, emissive: baseColorHex, emissiveIntensity: 0.3, transparent: true, opacity: 0.52, roughness: 0.2 });
-      const fluidMesh = new THREE.Mesh(new THREE.BoxGeometry(width - 0.1, 1.0, depth - 0.1), fluidMat);
-      group.add(fluidMesh);
-
-      return { group, height, fluidMesh, fluidMat, edgeMat, currentRatio: 0.05, targetRatio: 0.05 };
-    }
-
-    const blocksLayerGroup = new THREE.Group();
-    const BLOCKS_BASE_Y = -1.1;
-    blocksLayerGroup.position.y = BLOCKS_BASE_Y;
-    rootGroup.add(blocksLayerGroup);
-    const blockTanks = [];
-    const BLOCK_TANK_H = 1.15, BLOCK_TANK_W = 3 * SPACING - 0.18;
-    for (let br = 0; br < 3; br++) {
-      for (let bc = 0; bc < 3; bc++) {
-        blockTanks.push(createExternalSubTank(blocksLayerGroup, BLOCK_TANK_W, BLOCK_TANK_H, BLOCK_TANK_W, (bc * 3 + 1) * SPACING - OFFSET, 0, (br * 3 + 1) * SPACING - OFFSET, 0x0ea5e9));
-      }
-    }
-
-    const rowsLayerGroup = new THREE.Group();
-    const ROWS_BASE_Y = -2.85;
-    rowsLayerGroup.position.y = ROWS_BASE_Y;
-    rootGroup.add(rowsLayerGroup);
-    const rowTanks = [];
-    const LINE_TANK_H = 1.05, LINE_TANK_D = SPACING - 0.2;
-    for (let r = 0; r < 9; r++) {
-      rowTanks.push(createExternalSubTank(rowsLayerGroup, BOARD_SPAN - 0.12, LINE_TANK_H, LINE_TANK_D, 0, 0, r * SPACING - OFFSET, 0x6366f1));
-    }
-
-    const colsLayerGroup = new THREE.Group();
-    const COLS_BASE_Y = -4.55;
-    colsLayerGroup.position.y = COLS_BASE_Y;
-    rootGroup.add(colsLayerGroup);
-    const colTanks = [];
-    for (let c = 0; c < 9; c++) {
-      colTanks.push(createExternalSubTank(colsLayerGroup, LINE_TANK_D, LINE_TANK_H, BOARD_SPAN - 0.12, c * SPACING - OFFSET, 0, 0, 0x8b5cf6));
-    }
-
-    // RAYCASTER — SELEÇÃO DE PISTÃO POR CLIQUE
-    const raycaster = new THREE.Raycaster();
-    const pointer = new THREE.Vector2();
-    let downCoords = { x: 0, y: 0 };
-
-    renderer.domElement.addEventListener('pointerdown', (e) => { downCoords = { x: e.clientX, y: e.clientY }; });
-    renderer.domElement.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - downCoords.x, e.clientY - downCoords.y) > 6) return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveTargets, false);
-      if (hits.length > 0 && hits[0].object.userData) {
-        selectedCell = { r: hits[0].object.userData.r, c: hits[0].object.userData.c };
-        updateAllState();
-      }
-    });
-
-    // ============================================================================
-    // 5. ATUALIZAÇÃO DE ESTADO, 55 RESERVATÓRIOS, PISTÕES V9 E HUD
-    // ============================================================================
-    function applyExternalTankVisual(tank, sum, hasGroupConflict, isSelectedGroup) {
-      const ratio = Math.min(sum / 45, 1.15);
-      tank.targetRatio = Math.max(0.05, ratio * 0.82);
-      const isBalanced = (sum === 45 && !hasGroupConflict);
-      if (hasGroupConflict) {
-        tank.fluidMat.color.setHex(0xf43f5e); tank.fluidMat.emissive.setHex(0xe11d48); tank.fluidMat.emissiveIntensity = 0.65;
-        tank.edgeMat.color.setHex(0xf43f5e); tank.edgeMat.opacity = 0.85;
-      } else if (isBalanced) {
-        tank.fluidMat.color.setHex(0x10b981); tank.fluidMat.emissive.setHex(0x059669); tank.fluidMat.emissiveIntensity = 0.55;
-        tank.edgeMat.color.setHex(0x34d399); tank.edgeMat.opacity = 0.80;
-      } else if (isSelectedGroup) {
-        tank.fluidMat.color.setHex(0x38bdf8); tank.fluidMat.emissive.setHex(0x0284c7); tank.fluidMat.emissiveIntensity = 0.50;
-        tank.edgeMat.color.setHex(0x7dd3fc); tank.edgeMat.opacity = 0.85;
-      } else {
-        tank.fluidMat.color.setHex(0x0ea5e9); tank.fluidMat.emissive.setHex(0x0369a1); tank.fluidMat.emissiveIntensity = 0.25;
-        tank.edgeMat.color.setHex(0x38bdf8); tank.edgeMat.opacity = 0.35;
-      }
-    }
-
     function updateAllState() {
-      const allValid = validateHydraulicsAndMagnets();
-      const totalEnergy = computeTotalHamiltonian();
+      const allValid = validateGrid();
       const { r: selR, c: selC } = selectedCell;
       const selB = getBlockIndex(selR, selC);
       const selVal = grid[selR][selC];
-      const selK = getStratumIndex(selVal);
-      const pistonIdx = selR * 9 + selC;
 
-      let globalSum = 0;
-
+      let totalUnsolved = 0, totalCandBits = 0;
+      const bandUnsolved = [0, 0, 0];
       for (let r = 0; r < 9; r++) {
         for (let c = 0; c < 9; c++) {
-          const val = grid[r][c];
-          const orig = cellOrigin[r][c];
+          if (grid[r][c] === 0) {
+            totalUnsolved++;
+            bandUnsolved[Math.floor(r / 3)]++;
+          }
+          totalCandBits += POP9[cellCands[r][c]];
+        }
+      }
+      const isSolvedComplete = (totalUnsolved === 0 && allValid);
+
+      // 1. Atualizar 81 colunas + voxels de candidatos 9-bit
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          const col = cellColumns[r][c];
+          const v = grid[r][c];
+          const o = cellOrigin[r][c];
           const mask = cellCands[r][c];
-          globalSum += val;
-          const p = pistonObjects[r][c];
-          p.targetY = val === 0 ? 0.22 : val;
-
           const idx = r * 9 + c;
-          const isSelected = (r === selR && c === selC);
-          const isFocus = activeFocusSet.has(idx);
-          const isRelated = (r === selR || c === selC || getBlockIndex(r, c) === selB);
-          const conflict = hasConflict[r][c] || orig === 5;
-          const fixed = isFixed[r][c];
-          const dimmed = (activeSliceFilter !== 0 && val !== activeSliceFilter);
+          const isSel = (r === selR && c === selC);
+          const isFoc = activeFocusSet.has(idx);
+          const conflict = hasConflict[r][c] || o === 5;
+          const dimmed = (activeDigitFilter !== 0 && v !== activeDigitFilter);
 
-          // Anéis de quantização / candidatos 9-bit no cilindro selecionado ou em foco de tríade
-          p.quantGroup.visible = (isSelected || (showTriadBeams && isFocus && val === 0)) && !dimmed;
-          if (p.quantGroup.visible) {
-            p.quantRings.forEach(qr => {
-              const bit = 1 << (qr.level - 1);
-              if (qr.level === val) {
-                qr.mat.color.setHex(0x34d399); qr.mat.opacity = 0.96; qr.mesh.scale.set(1.08, 1.08, 1.08);
-              } else if (val === 0 && (mask & bit)) {
-                qr.mat.color.setHex(isFocus ? 0xe879f9 : 0x22d3ee); qr.mat.opacity = 0.85; qr.mesh.scale.set(1.03, 1.03, 1.03);
-              } else {
-                qr.mat.color.setHex(0x334155); qr.mat.opacity = 0.14; qr.mesh.scale.set(0.98, 0.98, 0.98);
-              }
-            });
+          col.targetY = v;
+          col.selRingMat.opacity = isSel ? 0.95 : (isFoc ? 0.6 : 0.0);
+          col.selRingMat.color.setHex(isSel ? 0x34d399 : (conflict ? 0xf43f5e : 0xe879f9));
+
+          if (v > 0) {
+            col.pillarMesh.visible = true;
+            col.capMesh.visible = !dimmed;
+
+            let hexCol = 0x22d3ee, hexEm = 0x0891b2, capBg = '#06b6d4', capFg = '#022c22';
+            if (conflict) { hexCol = 0xf43f5e; hexEm = 0xe11d48; capBg = '#f43f5e'; capFg = '#ffffff'; }
+            else if (isSolvedComplete && !dimmed) { hexCol = 0x10b981; hexEm = 0x059669; capBg = '#10b981'; capFg = '#022c22'; }
+            else if (isFixed[r][c]) { hexCol = 0xfbbf24; hexEm = 0xb45309; capBg = '#f59e0b'; capFg = '#1c1917'; }
+            else if (o === 3) { hexCol = 0xc084fc; hexEm = 0x7e22ce; capBg = '#a855f7'; capFg = '#ffffff'; }
+            else if (o === 4) { hexCol = 0xfb923c; hexEm = 0xc2410c; capBg = '#f97316'; capFg = '#1c1917'; }
+
+            col.pillarMat.color.setHex(dimmed ? 0x1e293b : hexCol);
+            col.pillarMat.emissive.setHex(dimmed ? 0x000000 : hexEm);
+            col.pillarMat.emissiveIntensity = dimmed ? 0.0 : (isSel || isFoc ? 0.65 : 0.32);
+            col.pillarMat.opacity = dimmed ? 0.14 : 0.88;
+            col.capMat.map = getDigitTexture(v, capBg, capFg);
+            col.capMat.needsUpdate = true;
+          } else {
+            col.capMesh.visible = false;
           }
 
-          if (dimmed) {
-            p.headMat.color.setHex(0x1e293b); p.headMat.emissive.setHex(0x000000); p.headMat.emissiveIntensity = 0;
-            p.cylMat.opacity = 0.03; p.magnetRing.visible = false;
-          } else {
-            p.magnetRing.visible = showMagnetsAndCoils;
-            if (conflict) {
-              p.headMat.color.setHex(0xf43f5e); p.headMat.emissive.setHex(0xe11d48); p.headMat.emissiveIntensity = 0.88;
-              p.cylMat.color.setHex(0xf43f5e); p.cylMat.opacity = 0.30;
-              p.magnetMat.color.setHex(0xff2a55); p.magnetMat.emissive.setHex(0xe11d48); p.magnetMat.emissiveIntensity = 0.90;
-            } else if (isSelected) {
-              p.headMat.color.setHex(0x34d399); p.headMat.emissive.setHex(0x10b981); p.headMat.emissiveIntensity = 0.78;
-              p.cylMat.color.setHex(0x34d399); p.cylMat.opacity = 0.34;
-              p.magnetMat.color.setHex(0xfbbf24); p.magnetMat.emissive.setHex(0xf59e0b); p.magnetMat.emissiveIntensity = 0.85;
-            } else if (fixed) {
-              p.headMat.color.setHex(0xfbbf24); p.headMat.emissive.setHex(0xd97706); p.headMat.emissiveIntensity = 0.45;
-              p.cylMat.color.setHex(isRelated ? 0x38bdf8 : 0xfbbf24); p.cylMat.opacity = isRelated ? 0.20 : 0.10;
-              p.magnetMat.color.setHex(0xf59e0b); p.magnetMat.emissive.setHex(0xb45309); p.magnetMat.emissiveIntensity = 0.50;
-            } else if (orig === 3) {
-              // Triad SIMD (Violeta)
-              p.headMat.color.setHex(0xc084fc); p.headMat.emissive.setHex(0x9333ea); p.headMat.emissiveIntensity = 0.55;
-              p.cylMat.color.setHex(isRelated ? 0xc084fc : 0x581c87); p.cylMat.opacity = isRelated ? 0.24 : 0.10;
-              p.magnetMat.color.setHex(0xe879f9); p.magnetMat.emissive.setHex(0xa855f7); p.magnetMat.emissiveIntensity = 0.55;
-            } else if (orig === 4) {
-              // Chute CSA DPLL (Laranja vivo)
-              p.headMat.color.setHex(0xfb923c); p.headMat.emissive.setHex(0xea580c); p.headMat.emissiveIntensity = 0.65;
-              p.cylMat.color.setHex(0xf97316); p.cylMat.opacity = 0.24;
-              p.magnetMat.color.setHex(0xfbbf24); p.magnetMat.emissive.setHex(0xd97706); p.magnetMat.emissiveIntensity = 0.70;
-            } else if (val > 0) {
-              // Subband S3 (Ciano Hidráulico)
-              p.headMat.color.setHex(0x22d3ee); p.headMat.emissive.setHex(0x0891b2); p.headMat.emissiveIntensity = 0.48;
-              p.cylMat.color.setHex(isRelated ? 0x22d3ee : 0x1e293b); p.cylMat.opacity = isRelated ? 0.22 : 0.09;
-              p.magnetMat.color.setHex(0x38bdf8); p.magnetMat.emissive.setHex(0x0284c7); p.magnetMat.emissiveIntensity = 0.50;
-            } else {
-              p.headMat.color.setHex(0x475569); p.headMat.emissive.setHex(0x0f172a); p.headMat.emissiveIntensity = 0.10;
-              p.cylMat.color.setHex(isRelated ? 0x38bdf8 : 0x1e293b); p.cylMat.opacity = isRelated ? 0.20 : 0.07;
-              p.magnetMat.color.setHex(0x64748b); p.magnetMat.emissive.setHex(0x1e293b); p.magnetMat.emissiveIntensity = 0.15;
+          // Candidate 9-bit voxels
+          for (let d = 1; d <= 9; d++) {
+            const vx = col.voxels[d - 1];
+            const hasBit = (mask & (1 << (d - 1))) !== 0;
+            const showThis = showCandVoxels && v === 0 && hasBit && (activeDigitFilter === 0 || activeDigitFilter === d);
+            vx.mesh.visible = showThis;
+            if (showThis) {
+              const hi = (activeDigitFilter === d) || isSel || isFoc;
+              vx.mat.color.setHex(hi ? 0x22d3ee : 0x64748b);
+              vx.mat.emissive.setHex(isFoc ? 0xd946ef : (hi ? 0x0284c7 : 0x0f172a));
+              vx.mat.emissiveIntensity = hi ? 0.65 : 0.2;
+              vx.mat.opacity = hi ? 0.72 : 0.28;
+              vx.mesh.scale.setScalar(hi ? 1.15 : 0.85);
             }
           }
         }
       }
 
-      // Guias das Fatias Z
-      sliceGuides.forEach((guide, idx) => {
-        const z = idx + 1;
-        if (activeSliceFilter === z) {
-          guide.material.color.setHex(0x34d399); guide.material.opacity = 0.85;
-        } else {
-          guide.material.color.setHex(0x38bdf8); guide.material.opacity = z % 3 === 0 ? 0.32 : 0.08;
-        }
-      });
-
-      // Tanque Superior Global
-      const globalRatio = Math.min(globalSum / 405, 1.0);
-      const waterH = Math.max(0.12, globalRatio * (topH * 0.86));
-      topWaterVol.scale.y = waterH;
-      topWaterVol.position.y = -topH * 0.5 + waterH * 0.5 + 0.04;
-      topWaterSurf.position.y = -topH * 0.5 + waterH + 0.04;
-
-      const isGlobalSolved = (globalSum === 405 && allValid);
-      if (!allValid) {
-        topWaterSurfMat.color.setHex(0xf43f5e); topWaterSurfMat.emissive.setHex(0xbe123c);
-        topWaterVolMat.color.setHex(0xe11d48); topTankEdges.material.color.setHex(0xf43f5e);
-      } else if (isGlobalSolved) {
-        topWaterSurfMat.color.setHex(0x10b981); topWaterSurfMat.emissive.setHex(0x047857);
-        topWaterVolMat.color.setHex(0x059669); topTankEdges.material.color.setHex(0x34d399);
-      } else {
-        topWaterSurfMat.color.setHex(0x0ea5e9); topWaterSurfMat.emissive.setHex(0x0369a1);
-        topWaterVolMat.color.setHex(0x0284c7); topTankEdges.material.color.setHex(0x38bdf8);
-      }
-
-      // 27 Sub-Cubos Internos 3×3×3
-      let balancedInternalCount = 0, selSubCubeVol = 0;
+      // 2. Atualizar 9 placas boxen[b] + margens de tríade C16 (lanes 3,7,11 e 12,13,14)
       for (let b = 0; b < 9; b++) {
         const br = Math.floor(b / 3) * 3, bc = (b % 3) * 3;
-        const countK = [0, 0, 0], volK = [0, 0, 0], conflictK = [false, false, false];
+        let boxSolved = 0, boxConflict = false;
         for (let r = br; r < br + 3; r++) {
           for (let c = bc; c < bc + 3; c++) {
-            const v = grid[r][c];
-            if (v > 0) {
-              const k = Math.floor((v - 1) / 3);
-              countK[k]++;
-              volK[k] += ((v - 1) % 3) + 1;
-              if (hasConflict[r][c]) conflictK[k] = true;
+            if (grid[r][c] > 0) boxSolved++;
+            if (hasConflict[r][c]) boxConflict = true;
+          }
+        }
+        const bp = boxPlates[b];
+        if (boxConflict) { bp.edgeMat.color.setHex(0xf43f5e); bp.edgeMat.opacity = 0.85; }
+        else if (boxSolved === 9) { bp.edgeMat.color.setHex(0x10b981); bp.edgeMat.opacity = 0.8; }
+        else if (b === selB) { bp.edgeMat.color.setHex(0x38bdf8); bp.edgeMat.opacity = 0.85; }
+        else { bp.edgeMat.color.setHex(0x38bdf8); bp.edgeMat.opacity = 0.28; }
+
+        // Margens de tríade horizontal (3 minirows) e vertical (3 minicols)
+        const bm = boxMargins[b];
+        for (let lr = 0; lr < 3; lr++) {
+          let rowOpen = 0;
+          for (let lc = 0; lc < 3; lc++) if (grid[br + lr][bc + lc] === 0) rowOpen++;
+          bm.hTriads[lr].mat.color.setHex(rowOpen === 0 ? 0x10b981 : (rowOpen === 1 ? 0x22d3ee : 0x818cf8));
+          bm.hTriads[lr].mat.opacity = rowOpen === 0 ? 0.9 : 0.45 + (3 - rowOpen) * 0.12;
+        }
+        for (let lc = 0; lc < 3; lc++) {
+          let colOpen = 0;
+          for (let lr = 0; lr < 3; lr++) if (grid[br + lr][bc + lc] === 0) colOpen++;
+          bm.vTriads[lc].mat.color.setHex(colOpen === 0 ? 0x10b981 : (colOpen === 1 ? 0xc084fc : 0x7c3aed));
+          bm.vTriads[lc].mat.opacity = colOpen === 0 ? 0.9 : 0.45 + (3 - colOpen) * 0.12;
+        }
+      }
+
+      // 3. Atualizar os 6 Painéis de Bandas S3 (TState.bands: [[Band; 3]; 2])
+      // Para cada banda (H0..2 e V0..2) e cada permutação S3 p ∈ 0..5, contamos quantos dos 9 dígitos ainda admitem p
+      const checkDigit = activeDigitFilter; // se 0, agrega os 9 dígitos; se 1..9, testa aquele dígito exato
+      for (let hb = 0; hb < 3; hb++) {
+        const panel = bandPanels.h[hb];
+        const digits = checkDigit > 0 ? [checkDigit] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        for (let p = 0; p < 6; p++) {
+          const perm = S3_PERMS[p];
+          let validCount = 0;
+          for (const d of digits) {
+            const bit = 1 << (d - 1);
+            let okPerm = true;
+            for (let lr = 0; lr < 3; lr++) {
+              const r = hb * 3 + lr;
+              const boxCol = perm[lr];
+              let hasInMini = false;
+              for (let lc = 0; lc < 3; lc++) {
+                if (cellCands[r][boxCol * 3 + lc] & bit) { hasInMini = true; break; }
+              }
+              if (!hasInMini) { okPerm = false; break; }
             }
+            if (okPerm) validCount++;
           }
-        }
-        for (let k = 0; k < 3; k++) {
-          const sc = internalSubCubes[b][k];
-          const isBalancedK = (countK[k] === 3 && volK[k] === 6 && !conflictK[k]);
-          if (isBalancedK) balancedInternalCount++;
-          if (b === selB && k === selK) selSubCubeVol = volK[k];
-          sc.targetRatio = Math.max(0.06, Math.min(volK[k] / 6, 1.25) * 0.85);
-          const isSelectedChamber = (b === selB && k === selK);
-
-          if (conflictK[k] || countK[k] > 3) {
-            sc.fluidMat.color.setHex(0xf43f5e); sc.fluidMat.emissive.setHex(0xe11d48); sc.fluidMat.opacity = 0.34;
-            sc.edgeMat.color.setHex(0xf43f5e); sc.edgeMat.opacity = 0.75;
-          } else if (isBalancedK) {
-            sc.fluidMat.color.setHex(0x10b981); sc.fluidMat.emissive.setHex(0x059669); sc.fluidMat.opacity = 0.28;
-            sc.edgeMat.color.setHex(0x34d399); sc.edgeMat.opacity = 0.65;
-          } else if (isSelectedChamber) {
-            sc.fluidMat.color.setHex(0x38bdf8); sc.fluidMat.emissive.setHex(0x0284c7); sc.fluidMat.opacity = 0.32;
-            sc.edgeMat.color.setHex(0x7dd3fc); sc.edgeMat.opacity = 0.75;
-          } else {
-            sc.fluidMat.color.setHex(0x0284c7); sc.fluidMat.emissive.setHex(0x0369a1); sc.fluidMat.opacity = 0.16;
-            sc.edgeMat.color.setHex(0x38bdf8); sc.edgeMat.opacity = 0.25;
-          }
+          const ratio = validCount / digits.length;
+          panel.permBars[p].targetH = Math.max(0.12, ratio * 3.0);
+          panel.permBars[p].mat.color.setHex(isSolvedComplete ? 0x10b981 : (validCount === 0 ? 0x1e293b : 0x22d3ee));
+          panel.permBars[p].mat.emissiveIntensity = validCount === 0 ? 0.05 : 0.45;
         }
       }
-
-      // 27 Tanques Externos Inferiores
-      let balancedExternalCount = 0, selBlockSum = 0, selRowSum = 0, selColSum = 0;
-      for (let b = 0; b < 9; b++) {
-        const br = Math.floor(b / 3) * 3, bc = (b % 3) * 3;
-        let sum = 0, conflict = false;
-        for (let r = br; r < br + 3; r++) for (let c = bc; c < bc + 3; c++) { sum += grid[r][c]; if (hasConflict[r][c]) conflict = true; }
-        if (b === selB) selBlockSum = sum;
-        if (sum === 45 && !conflict) balancedExternalCount++;
-        applyExternalTankVisual(blockTanks[b], sum, conflict, b === selB);
+      for (let vb = 0; vb < 3; vb++) {
+        const panel = bandPanels.v[vb];
+        const digits = checkDigit > 0 ? [checkDigit] : [1, 2, 3, 4, 5, 6, 7, 8, 9];
+        for (let p = 0; p < 6; p++) {
+          const perm = S3_PERMS[p];
+          let validCount = 0;
+          for (const d of digits) {
+            const bit = 1 << (d - 1);
+            let okPerm = true;
+            for (let lc = 0; lc < 3; lc++) {
+              const c = vb * 3 + lc;
+              const boxRow = perm[lc];
+              let hasInMini = false;
+              for (let lr = 0; lr < 3; lr++) {
+                if (cellCands[boxRow * 3 + lr][c] & bit) { hasInMini = true; break; }
+              }
+              if (!hasInMini) { okPerm = false; break; }
+            }
+            if (okPerm) validCount++;
+          }
+          const ratio = validCount / digits.length;
+          panel.permBars[p].targetH = Math.max(0.12, ratio * 3.0);
+          panel.permBars[p].mat.color.setHex(isSolvedComplete ? 0x10b981 : (validCount === 0 ? 0x1e293b : 0xa855f7));
+          panel.permBars[p].mat.emissiveIntensity = validCount === 0 ? 0.05 : 0.45;
+        }
       }
-      for (let r = 0; r < 9; r++) {
-        let sum = 0, conflict = false;
-        for (let c = 0; c < 9; c++) { sum += grid[r][c]; if (hasConflict[r][c]) conflict = true; }
-        if (r === selR) selRowSum = sum;
-        if (sum === 45 && !conflict) balancedExternalCount++;
-        applyExternalTankVisual(rowTanks[r], sum, conflict, r === selR);
+
+      // 4. Atualizar Plano -1: 27 subbandas poss[27] + dirty: u32
+      for (let sb = 0; sb < 27; sb++) {
+        const tile = subbandTiles[sb];
+        const b = tile.band, d = tile.digit + 1, bit = 1 << tile.digit;
+        let solvedInBand = 0, candInBand = 0;
+        for (let r = b * 3; r < b * 3 + 3; r++) {
+          for (let c = 0; c < 9; c++) {
+            if (grid[r][c] === d) solvedInBand++;
+            if (cellCands[r][c] & bit) candInBand++;
+          }
+        }
+        const isDirty = (activeDirtyMask & (1 << sb)) !== 0;
+        const doneSub = (solvedInBand === 3 && candInBand === 3);
+        if (doneSub) {
+          tile.mat.color.setHex(0x10b981); tile.mat.emissive.setHex(0x059669); tile.mat.opacity = 0.78;
+        } else if (isDirty) {
+          tile.mat.color.setHex(0x22d3ee); tile.mat.emissive.setHex(0x06b6d4); tile.mat.opacity = 0.82;
+        } else {
+          tile.mat.color.setHex(0x1e3a5f); tile.mat.emissive.setHex(0x0f172a); tile.mat.opacity = 0.36;
+        }
       }
-      for (let c = 0; c < 9; c++) {
-        let sum = 0, conflict = false;
-        for (let r = 0; r < 9; r++) { sum += grid[r][c]; if (hasConflict[r][c]) conflict = true; }
-        if (c === selC) selColSum = sum;
-        if (sum === 45 && !conflict) balancedExternalCount++;
-        applyExternalTankVisual(colTanks[c], sum, conflict, c === selC);
+
+      // 5. Atualizar Plano -2: 4-Bit-Slice Extraction (b0, b1, b2, b3)
+      for (let bit = 0; bit < 4; bit++) {
+        const sp = bitSlicePlanes[bit];
+        for (let i = 0; i < 81; i++) {
+          const v = grid[(i / 9) | 0][i % 9];
+          const on = ((v >> bit) & 1) !== 0;
+          sp.cells[i].mat.opacity = on ? 0.85 : 0.06;
+        }
       }
 
-      const topCount = isGlobalSolved ? 1 : 0;
-      const total55 = topCount + balancedInternalCount + balancedExternalCount;
+      // Guias de dígito & plano de filtro D
+      digitGuides.forEach((g, idx) => {
+        const d = idx + 1;
+        g.material.color.setHex(activeDigitFilter === d ? 0x22d3ee : 0x38bdf8);
+        g.material.opacity = activeDigitFilter === d ? 0.85 : (d % 3 === 0 ? 0.24 : 0.07);
+      });
+      activeDigitPlane.visible = activeDigitFilter > 0;
+      if (activeDigitFilter > 0) activeDigitPlane.position.y = activeDigitFilter;
 
-      document.getElementById('stat-all-tanks').textContent = `${total55}/55`;
-      document.getElementById('stat-energy').textContent = `${totalEnergy}`;
-      document.getElementById('stat-global').textContent = `${globalSum}/405`;
-      document.getElementById('substat-top').textContent = `${topCount}/1`;
-      document.getElementById('substat-int').textContent = `${balancedInternalCount}/27`;
-      document.getElementById('substat-ext').textContent = `${balancedExternalCount}/27`;
+      // 6. Atualizar HUD & Registradores Reais
+      const unEl = document.getElementById('stat-unsolved');
+      unEl.textContent = `${totalUnsolved}/81`;
+      unEl.className = totalUnsolved === 0
+        ? 'font-mono text-xs font-bold text-emerald-400'
+        : (totalUnsolved > HYBRID_MAX_UNSOLVED ? 'font-mono text-xs font-bold text-fuchsia-300' : 'font-mono text-xs font-bold text-cyan-300');
+      document.getElementById('stat-cands').textContent = String(totalCandBits);
+      document.getElementById('substat-b0').textContent = `${bandUnsolved[0]} liv.`;
+      document.getElementById('substat-b1').textContent = `${bandUnsolved[1]} liv.`;
+      document.getElementById('substat-b2').textContent = `${bandUnsolved[2]} liv.`;
 
-      document.getElementById('sel-coords').textContent = `P${String(pistonIdx).padStart(2, '0')} · L${selR + 1} · C${selC + 1} · B${selB + 1}`;
+      // Inspetor da célula
+      const cIdx = selR * 9 + selC;
+      const localLane = (selR % 3) * 4 + (selC % 3); // layout real 4×4 do triad.rs!
+      document.getElementById('sel-coords').textContent = `C${String(cIdx).padStart(2, '0')} · L${selR + 1} · C${selC + 1} · B${selB + 1}`;
       document.getElementById('sel-decimal').textContent = selVal;
       document.getElementById('sel-binary').textContent = to4BitBinary(selVal);
-      document.getElementById('chamber-subcube-vol').textContent = selK >= 0 ? `${selSubCubeVol}/6 u³` : '0/6 u³';
-      document.getElementById('chamber-block-sum').textContent = `${selBlockSum}/45`;
-      document.getElementById('chamber-row-sum').textContent = `${selRowSum}/45`;
-      document.getElementById('chamber-col-sum').textContent = `${selColSum}/45`;
-      document.getElementById('chamber-band-id').textContent = `Banda ${Math.floor(selR / 3)}`;
+      document.getElementById('sel-box-lane').textContent = `b${selB} · lane ${localLane}`;
+      document.getElementById('sel-bands-hv').textContent = `H${Math.floor(selR / 3)} · V${Math.floor(selC / 3)}`;
+      const cmask = cellCands[selR][selC];
+      const pop = POP9[cmask];
+      document.getElementById('sel-pop9').textContent = `${pop} bit${pop === 1 ? '' : 's'}`;
+      document.getElementById('sel-pair-flag').textContent = (selVal === 0 && pop === 2) ? '1 (bivalor)' : '0';
+
+      const clist = [];
+      for (let d = 1; d <= 9; d++) if (cmask & (1 << (d - 1))) clist.push(d);
+      document.getElementById('sel-cands-label').textContent = selVal > 0 ? `9b: ${cmask.toString(2).padStart(9, '0')}` : `Cand: {${clist.join(',')}}`;
 
       const typeLabel = document.getElementById('sel-type-label');
       const o = cellOrigin[selR][selC];
-      if (isFixed[selR][selC]) {
-        typeLabel.textContent = 'Pista Fixa (Clue Scan)';
-        typeLabel.className = 'text-[10px] text-amber-400 font-semibold mt-0.5';
-      } else if (o === 3) {
-        typeLabel.textContent = `Triad SIMD · Z=${selVal}`;
-        typeLabel.className = 'text-[10px] text-purple-300 font-semibold mt-0.5';
-      } else if (o === 4) {
-        typeLabel.textContent = `Chute CSA DPLL · Z=${selVal}`;
-        typeLabel.className = 'text-[10px] text-orange-300 font-semibold mt-0.5';
-      } else if (selVal > 0) {
-        typeLabel.textContent = `Subband S3 · Z=${selVal}`;
-        typeLabel.className = 'text-[10px] text-cyan-300 mt-0.5';
-      } else {
-        typeLabel.textContent = 'Livre (0000)';
-        typeLabel.className = 'text-[10px] text-slate-400 mt-0.5';
-      }
-
-      const stratumNames = ['Estrato k=1 (Z=1..3)', 'Estrato k=2 (Z=4..6)', 'Estrato k=3 (Z=7..9)'];
-      document.getElementById('sel-stratum-label').textContent = selK >= 0 ? stratumNames[selK] : 'Estrato: Nenhum';
-
-      const cmask = cellCands[selR][selC];
-      const clist = [];
-      for (let d = 1; d <= 9; d++) if (cmask & (1 << (d - 1))) clist.push(d);
-      document.getElementById('sel-cands-label').textContent = selVal > 0 ? `9b: ${cmask.toString(2).padStart(9,'0')}` : `Cand: {${clist.join(',')}}`;
+      if (isFixed[selR][selC]) { typeLabel.textContent = 'Pista (clue_scan)'; typeLabel.className = 'text-[10px] text-amber-400 font-semibold mt-0.5'; }
+      else if (o === 3) { typeLabel.textContent = `triad.rs · d=${selVal}`; typeLabel.className = 'text-[10px] text-purple-300 font-semibold mt-0.5'; }
+      else if (o === 4) { typeLabel.textContent = `CSA DPLL · d=${selVal}`; typeLabel.className = 'text-[10px] text-orange-300 font-semibold mt-0.5'; }
+      else if (selVal > 0) { typeLabel.textContent = `subband.rs · d=${selVal}`; typeLabel.className = 'text-[10px] text-cyan-300 mt-0.5'; }
+      else { typeLabel.textContent = 'Livre (unsolved=1)'; typeLabel.className = 'text-[10px] text-slate-400 mt-0.5'; }
 
       // Botões 0..9
       document.querySelectorAll('.height-btn').forEach(btn => {
         const h = Number(btn.dataset.height);
         const locked = isFixed[selR][selC];
         btn.disabled = locked;
-        if (h === selVal) {
-          btn.className = 'height-btn py-1.5 rounded-md font-mono text-xs font-bold bg-emerald-500 text-slate-950 shadow-[0_0_10px_rgba(16,185,129,0.5)] transition';
-        } else {
-          btn.className = `height-btn py-1.5 rounded-md font-mono text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition ${locked ? 'opacity-40 cursor-not-allowed' : ''}`;
-        }
+        btn.className = h === selVal
+          ? 'height-btn py-1.5 rounded-md font-mono text-xs font-bold bg-emerald-500 text-slate-950 shadow-[0_0_10px_rgba(16,185,129,0.5)] transition'
+          : `height-btn py-1.5 rounded-md font-mono text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition ${locked ? 'opacity-40 cursor-not-allowed' : ''}`;
       });
 
+      // Badge & Unsat alert
       const alertBox = document.getElementById('collision-alert');
       const badge = document.getElementById('status-badge');
       if (!allValid) {
         alertBox.classList.remove('hidden');
-        if (!annealTimer) {
-          badge.textContent = `Repulsão (${conflictPairs.length})`;
-          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
-        }
+        badge.textContent = 'Unsat / Conflito';
+        badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40';
       } else {
         alertBox.classList.add('hidden');
-        if (!annealTimer) {
-          if (total55 === 55 && totalEnergy === 0) {
-            badge.textContent = 'Equilíbrio 55/55 ✓';
-            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
-          } else if (v9Playing) {
-            badge.textContent = `V9: ${currentPhase}`;
-            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/40';
-          } else {
-            badge.textContent = `V9 · ${currentEngine.toUpperCase()}`;
-            badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-cyan-500/30';
-          }
+        if (isSolvedComplete) {
+          badge.textContent = 'Resolvido (81/81 ✓)';
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+        } else {
+          badge.textContent = `V9 · ${currentEngine.toUpperCase()}`;
+          badge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 border border-cyan-500/30';
         }
       }
 
-      // Registradores Cube4Bit u64[0..8]
+      // clue_scan (lo, hi)
+      let loBig = 0n, hiNum = 0;
+      for (let i = 0; i < 64; i++) if (isFixed[(i / 9) | 0][i % 9]) loBig |= (1n << BigInt(i));
+      for (let i = 64; i < 81; i++) if (isFixed[(i / 9) | 0][i % 9]) hiNum |= (1 << (i - 64));
+      document.getElementById('reg-lo').textContent = `lo: 0x${loBig.toString(16).toUpperCase().padStart(16, '0')}`;
+      document.getElementById('reg-hi').textContent = `hi: 0x${hiNum.toString(16).toUpperCase().padStart(5, '0')}`;
+
+      // Cube4Bit u64[0..8]
       const memBox = document.getElementById('memory-registers');
       memBox.innerHTML = '';
       for (let r = 0; r < 9; r++) {
@@ -1752,14 +1634,30 @@
         memBox.appendChild(rowDiv);
       }
 
-      rebuildV9TriadBeams();
+      rebuildV9Beams();
+    }
+
+    function loadPuzzleLine(line, label, initialShowcase = false) {
+      stopPlayback();
+      const clues = parseLine(line);
+      if (!clues) return;
+      for (let i = 0; i < 81; i++) isFixed[(i / 9) | 0][i % 9] = clues[i] !== 0;
+      v9Trace = solveV9WithTrace(clues, currentEngine);
+      document.getElementById('v9-scrub').max = Math.max(0, v9Trace.frames.length - 1);
+      document.getElementById('v9-route-tag').textContent = `Rota: ${v9Trace.handoffReason}`;
+      let startIdx = 0;
+      if (initialShowcase) {
+        const beamIdx = v9Trace.frames.findIndex(f => f.beams && f.beams.length > 0);
+        if (beamIdx > 0) startIdx = beamIdx;
+      }
+      applyV9Frame(startIdx);
+      if (label) showToast(label);
     }
 
     // ============================================================================
-    // 6. INICIALIZAÇÃO DOS CONTROLES DA HUD
+    // 6. CONTROLES DA HUD
     // ============================================================================
     function initUI() {
-      // Botões 0..9 (edição manual)
       const hBox = document.getElementById('height-buttons');
       for (let h = 0; h <= 9; h++) {
         const btn = document.createElement('button');
@@ -1767,8 +1665,8 @@
         btn.innerHTML = `<div>${h}</div><div class="text-[9px] opacity-75">${to4BitBinary(h)}</div>`;
         btn.addEventListener('click', () => {
           const { r, c } = selectedCell;
-          if (isFixed[r][c]) { showToast('Esta célula é uma pista fixa travada.'); return; }
-          stopAllAnimations();
+          if (isFixed[r][c]) { showToast('Célula de pista fixa (clue_scan).'); return; }
+          stopPlayback();
           activeTriadBeams = [];
           activeFocusSet = new Set();
           grid[r][c] = h;
@@ -1779,28 +1677,26 @@
         hBox.appendChild(btn);
       }
 
-      // Botões de Fatia Z
       const sBox = document.getElementById('slice-buttons');
       const allBtn = document.createElement('button');
       allBtn.dataset.slice = 0;
-      allBtn.textContent = 'Todas';
+      allBtn.textContent = 'Todos';
       allBtn.className = 'slice-btn py-1.5 rounded-md text-xs font-bold bg-cyan-500 text-slate-950 transition';
       sBox.appendChild(allBtn);
 
-      for (let z = 1; z <= 9; z++) {
+      for (let d = 1; d <= 9; d++) {
         const btn = document.createElement('button');
-        btn.dataset.slice = z;
-        btn.textContent = `Z=${z}`;
+        btn.dataset.slice = d;
+        btn.textContent = `D=${d}`;
         btn.className = 'slice-btn py-1.5 rounded-md font-mono text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
         sBox.appendChild(btn);
       }
-
       document.querySelectorAll('.slice-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          activeSliceFilter = Number(btn.dataset.slice);
-          document.getElementById('slice-label').textContent = activeSliceFilter === 0 ? 'Todas (1–9)' : `Fatia Z = ${activeSliceFilter}`;
+          activeDigitFilter = Number(btn.dataset.slice);
+          document.getElementById('slice-label').textContent = activeDigitFilter === 0 ? 'Todos (1–9)' : `Dígito D = ${activeDigitFilter}`;
           document.querySelectorAll('.slice-btn').forEach(b => {
-            b.className = Number(b.dataset.slice) === activeSliceFilter
+            b.className = Number(b.dataset.slice) === activeDigitFilter
               ? 'slice-btn py-1.5 rounded-md font-mono text-xs font-bold bg-cyan-500 text-slate-950 transition'
               : 'slice-btn py-1.5 rounded-md font-mono text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition';
           });
@@ -1808,25 +1704,23 @@
         });
       });
 
-      // Presets
       document.querySelectorAll('.preset-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           const p = btn.dataset.preset;
           currentPresetKey = p;
           customPuzzleLine = null;
           const labels = {
-            clear: 'Tabuleiro zerado.',
-            easy: 'Kaggle Fácil (resolvido em 0 chutes no Subband Fast-Path).',
+            clear: 'Grade limpa.',
+            easy: 'Kaggle Fácil (resolvido em 0 chutes via subband::run_into).',
             clue17: '17-Clue Minimal carregado.',
-            top95: 'Norvig top95 #1 carregado (Tríades S3).',
-            escargot: 'AI Escargot carregado (Handoff Aumentado → Triad CSA).',
-            inkala: 'Arto Inkala 2012 carregado (desafio extremo).'
+            top95: 'Norvig top95 #1 carregado.',
+            escargot: 'AI Escargot carregado (Handoff >50 -> triad.rs).',
+            inkala: 'Arto Inkala 2012 carregado (CSA DPLL profundo).'
           };
           loadPuzzleLine(PRESET_LINES[p], labels[p], false);
         });
       });
 
-      // Engine selector
       document.querySelectorAll('.engine-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           currentEngine = btn.dataset.engine;
@@ -1835,49 +1729,28 @@
               ? 'engine-btn py-1 rounded text-[10.5px] font-semibold bg-cyan-500/25 text-cyan-200 border border-cyan-400/45'
               : 'engine-btn py-1 rounded text-[10.5px] font-semibold text-slate-400 hover:text-white border border-transparent';
           });
-          const line = customPuzzleLine || PRESET_LINES[currentPresetKey];
-          loadPuzzleLine(line, `Motor alterado para ${currentEngine.toUpperCase()}.`, false);
+          loadPuzzleLine(customPuzzleLine || PRESET_LINES[currentPresetKey], `Motor alterado para ${currentEngine.toUpperCase()}.`, false);
         });
       });
 
-      // Playback V9
       document.getElementById('btn-v9-play').addEventListener('click', () => {
         if (!v9Trace) return;
-        if (annealTimer) stopAllAnimations();
         if (v9StepIdx >= v9Trace.frames.length - 1) applyV9Frame(0);
         v9Playing = !v9Playing;
         document.getElementById('btn-v9-play').innerHTML = v9Playing ? '<span>⏸</span> Pausar' : '<span>▶</span> Executar V9';
-        updateAllState();
       });
-      document.getElementById('btn-v9-prev').addEventListener('click', () => {
-        stopAllAnimations();
-        if (v9StepIdx > 0) applyV9Frame(v9StepIdx - 1);
-      });
-      document.getElementById('btn-v9-next').addEventListener('click', () => {
-        stopAllAnimations();
-        if (v9Trace && v9StepIdx < v9Trace.frames.length - 1) applyV9Frame(v9StepIdx + 1);
-      });
+      document.getElementById('btn-v9-prev').addEventListener('click', () => { stopPlayback(); if (v9StepIdx > 0) applyV9Frame(v9StepIdx - 1); });
+      document.getElementById('btn-v9-next').addEventListener('click', () => { stopPlayback(); if (v9Trace && v9StepIdx < v9Trace.frames.length - 1) applyV9Frame(v9StepIdx + 1); });
       document.getElementById('btn-v9-instant').addEventListener('click', () => {
-        stopAllAnimations();
-        if (v9Trace) {
-          applyV9Frame(v9Trace.frames.length - 1);
-          showToast('Equilíbrio 55/55 atingido · Cube4Bit extraído!');
-        }
+        stopPlayback();
+        if (v9Trace) { applyV9Frame(v9Trace.frames.length - 1); showToast('4-Bit-Slice extraído -> Cube4Bit [u64; 9] completo!'); }
       });
-      document.getElementById('btn-v9-reset').addEventListener('click', () => {
-        stopAllAnimations();
-        applyV9Frame(0);
-      });
-      document.getElementById('v9-scrub').addEventListener('input', (e) => {
-        stopAllAnimations();
-        applyV9Frame(Number(e.target.value));
-      });
+      document.getElementById('btn-v9-reset').addEventListener('click', () => { stopPlayback(); applyV9Frame(0); });
+      document.getElementById('v9-scrub').addEventListener('input', (e) => { stopPlayback(); applyV9Frame(Number(e.target.value)); });
       document.getElementById('v9-speed').addEventListener('input', (e) => {
         v9Speed = Number(e.target.value);
         document.getElementById('v9-speed-lbl').textContent = `${v9Speed}×`;
       });
-
-      document.getElementById('btn-anneal').addEventListener('click', startMagneticAnnealing);
 
       // Modal 81 chars
       const modal = document.getElementById('custom-modal');
@@ -1886,71 +1759,51 @@
       document.getElementById('btn-custom-open').addEventListener('click', () => {
         customInput.value = customPuzzleLine || PRESET_LINES[currentPresetKey];
         customErr.textContent = '';
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
+        modal.classList.remove('hidden'); modal.classList.add('flex');
       });
       const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
       document.getElementById('btn-custom-close').addEventListener('click', closeModal);
       document.getElementById('btn-custom-cancel').addEventListener('click', closeModal);
       document.getElementById('btn-custom-apply').addEventListener('click', () => {
-        const parsed = parseLine(customInput.value);
-        if (!parsed) { customErr.textContent = 'Informe exatamente 81 caracteres válidos (1-9, 0 ou .).'; return; }
+        if (!parseLine(customInput.value)) { customErr.textContent = 'Informe exatamente 81 caracteres válidos (1-9, 0 ou .).'; return; }
         customPuzzleLine = customInput.value;
         closeModal();
-        loadPuzzleLine(customPuzzleLine, 'Puzzle personalizado carregado no Cubo V9!', false);
+        loadPuzzleLine(customPuzzleLine, 'Puzzle personalizado carregado!', false);
       });
 
-      // Toggles dos 7 grupos
-      function bindLayerToggle(btnId, groupObj, activeClasses) {
+      // Toggles das 6 camadas reais do código
+      function bindLayerToggle(btnId, onToggle, activeClasses) {
         const btn = document.getElementById(btnId);
+        let active = true;
         btn.addEventListener('click', () => {
-          groupObj.visible = !groupObj.visible;
-          btn.className = groupObj.visible
+          active = !active;
+          onToggle(active);
+          btn.className = active
             ? `layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between ${activeClasses}`
             : 'layer-toggle p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-500 opacity-60';
         });
       }
-      bindLayerToggle('vis-top', topTankGroup, 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200');
-      bindLayerToggle('vis-subcubes', internalSubCubesGroup, 'bg-sky-500/20 border-sky-400/50 text-sky-200');
-      bindLayerToggle('vis-blocks', blocksLayerGroup, 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200');
-      bindLayerToggle('vis-rows', rowsLayerGroup, 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200');
-      bindLayerToggle('vis-cols', colsLayerGroup, 'bg-violet-500/20 border-violet-400/50 text-violet-200');
+      bindLayerToggle('vis-cands', (on) => { showCandVoxels = on; updateAllState(); }, 'bg-sky-500/20 border-sky-400/50 text-sky-200');
+      bindLayerToggle('vis-bands', (on) => { bandsGroup.visible = on; }, 'bg-purple-500/20 border-purple-400/50 text-purple-200');
+      bindLayerToggle('vis-margins', (on) => { marginsGroup.visible = on; }, 'bg-indigo-500/20 border-indigo-400/50 text-indigo-200');
+      bindLayerToggle('vis-beams', (on) => { showTriadBeams = on; document.getElementById('vis-beams').lastElementChild.textContent = on ? 'ON' : 'OFF'; rebuildV9Beams(); }, 'bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200');
+      bindLayerToggle('vis-subband', (on) => { subbandPlaneGroup.visible = on; }, 'bg-cyan-500/20 border-cyan-400/50 text-cyan-200');
+      bindLayerToggle('vis-bitslice', (on) => { bitSliceGroup.visible = on; }, 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200');
 
-      const magBtn = document.getElementById('vis-magnets');
-      magBtn.addEventListener('click', () => {
-        showMagnetsAndCoils = !showMagnetsAndCoils;
-        coilsGroup.visible = showMagnetsAndCoils;
-        magBtn.className = showMagnetsAndCoils
-          ? 'layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-amber-500/20 border-amber-400/50 text-amber-200'
-          : 'layer-toggle p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-500 opacity-60';
-        magBtn.lastElementChild.textContent = showMagnetsAndCoils ? 'ON' : 'OFF';
-        updateAllState();
-      });
-
-      const triBtn = document.getElementById('vis-triads');
-      triBtn.addEventListener('click', () => {
-        showTriadBeams = !showTriadBeams;
-        triBtn.className = showTriadBeams
-          ? 'col-span-2 layer-toggle active p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-fuchsia-500/20 border-fuchsia-400/50 text-fuchsia-200'
-          : 'col-span-2 layer-toggle p-1.5 px-2 rounded-lg text-[10.5px] font-semibold border transition flex items-center justify-between bg-slate-900/60 border-slate-800 text-slate-500 opacity-60';
-        triBtn.lastElementChild.textContent = showTriadBeams ? 'ON' : 'OFF';
-        updateAllState();
-      });
-
-      // Câmera & Vista Explodida
+      // Câmera
       document.getElementById('btn-reset-cam').addEventListener('click', () => {
         camera.position.copy(DEFAULT_CAM_POS);
         controls.target.copy(DEFAULT_CAM_TARGET);
         controls.update();
       });
       document.getElementById('btn-top-view').addEventListener('click', () => {
-        camera.position.set(0, 27, 0.01);
-        controls.target.set(0, 0, 0);
+        camera.position.set(0, 26, 0.01);
+        controls.target.set(0, 1, 0);
         controls.update();
       });
       document.getElementById('btn-bands-view').addEventListener('click', () => {
-        camera.position.set(0.01, 6.2, 24.5);
-        controls.target.set(0, 3.6, 0);
+        camera.position.set(-22, 6.5, 16);
+        controls.target.set(0, 2.5, 0);
         controls.update();
       });
       const explodeBtn = document.getElementById('btn-explode');
@@ -1967,7 +1820,7 @@
     }
 
     // ============================================================================
-    // 7. LOOP PRINCIPAL DE ANIMAÇÃO 3D THREE.JS
+    // 7. LOOP DE ANIMAÇÃO 3D
     // ============================================================================
     const clock = new THREE.Clock();
 
@@ -1976,7 +1829,6 @@
       const dt = Math.min(0.05, clock.getDelta());
       const elapsed = clock.getElapsedTime();
 
-      // Playback do motor V9
       if (v9Playing && v9Trace) {
         v9PlayAccum += dt * v9Speed * 1.45;
         const steps = Math.floor(v9PlayAccum);
@@ -1985,119 +1837,57 @@
           if (v9StepIdx < v9Trace.frames.length - 1) {
             applyV9Frame(Math.min(v9Trace.frames.length - 1, v9StepIdx + steps));
           } else {
-            v9Playing = false;
-            document.getElementById('btn-v9-play').innerHTML = '<span>▶</span> Executar V9';
+            stopPlayback();
             updateAllState();
-            showToast('Equilíbrio Total 55/55 atingido · H(z) = 0!');
+            showToast('Resolvido (81/81) -> 4-Bit-Slice & Cube4Bit [u64; 9] concluídos!');
           }
         }
       }
 
-      // 1. Vista Explodida suave
-      const targetExplode = isExploded ? 1.0 : 0.0;
-      explodeFactor += (targetExplode - explodeFactor) * 0.1;
-      const currentTopY = TOP_TANK_BASE_Y + explodeFactor * 1.7;
-      const currentBlocksY = BLOCKS_BASE_Y - explodeFactor * 1.1;
-      const currentRowsY = ROWS_BASE_Y - explodeFactor * 2.4;
-      const currentColsY = COLS_BASE_Y - explodeFactor * 3.7;
+      // Vista Explodida: separa as camadas reais (poss[27], 4 fatias b0..b3 e os 6 painéis de banda)
+      const targetExp = isExploded ? 1.0 : 0.0;
+      explodeFactor += (targetExp - explodeFactor) * 0.1;
 
-      topTankGroup.position.y = currentTopY;
-      blocksLayerGroup.position.y = currentBlocksY;
-      rowsLayerGroup.position.y = currentRowsY;
-      colsLayerGroup.position.y = currentColsY;
-
-      for (let b = 0; b < 9; b++) {
-        const br = Math.floor(b / 3) - 1, bc = (b % 3) - 1;
-        for (let k = 0; k < 3; k++) {
-          const sc = internalSubCubes[b][k];
-          const px = ((b % 3) * 3 + 1) * SPACING - OFFSET + bc * explodeFactor * 0.55;
-          const pz = (Math.floor(b / 3) * 3 + 1) * SPACING - OFFSET + br * explodeFactor * 0.55;
-          const py = sc.baseY + (k - 1) * explodeFactor * 0.35;
-          sc.group.position.set(px, py, pz);
-
-          sc.currentRatio += (sc.targetRatio - sc.currentRatio) * 0.14;
-          const fh = Math.max(0.08, sc.currentRatio * sc.height);
-          sc.fluidMesh.scale.y = fh;
-          sc.fluidMesh.position.y = -sc.height * 0.5 + fh * 0.5 + 0.02;
-        }
+      subbandPlaneGroup.position.y = SUBBAND_BASE_Y - explodeFactor * 1.35;
+      bitSliceGroup.position.y = BITSLICE_BASE_Y - explodeFactor * 2.55;
+      for (let bit = 0; bit < 4; bit++) {
+        bitSlicePlanes[bit].group.position.y = bitSlicePlanes[bit].baseY - bit * explodeFactor * 0.45;
+      }
+      for (let hb = 0; hb < 3; hb++) {
+        bandPanels.h[hb].group.position.x = bandPanels.h[hb].basePos.x - explodeFactor * 1.1;
+      }
+      for (let vb = 0; vb < 3; vb++) {
+        bandPanels.v[vb].group.position.z = bandPanels.v[vb].basePos.z + explodeFactor * 1.1;
       }
 
-      const topManifoldBottomY = currentTopY - topH * 0.5 - 0.1;
-      const lowestTankBottomY = currentColsY - LINE_TANK_H * 0.5;
-
-      // 2. Pulso das 3 Bobinas de Cobre (Annealing em âmbar OU Handoff/Triad V9 em violeta-ciano)
-      handoffPulse = Math.max(0, handoffPulse - dt * 1.1);
-      if (coilTemperature > 0.01) {
-        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 22);
-        amberCoilLight.intensity = coilTemperature * (1.5 + pulse * 1.8);
-        copperCoils.forEach((coil, idx) => {
-          const wave = 0.5 + 0.5 * Math.sin(elapsed * 18 + idx * 1.4);
-          coil.mat.color.setHex(wave > 0.5 ? 0xf97316 : 0x22d3ee);
-          coil.mat.emissive.setHex(wave > 0.5 ? 0xea580c : 0x0284c7);
-          coil.mat.emissiveIntensity = 0.4 + coilTemperature * 1.4;
-        });
-      } else if (handoffPulse > 0.01 || currentPhase === 'HANDOFF') {
-        violetLight.intensity = 1.6 + Math.sin(elapsed * 16) * 0.7;
-        copperCoils.forEach(coil => {
-          coil.mat.color.setHex(0xc084fc);
-          coil.mat.emissive.setHex(0x9333ea);
-          coil.mat.emissiveIntensity = 0.95;
-        });
-      } else {
-        amberCoilLight.intensity = 0;
-        violetLight.intensity = 0.55;
-        copperCoils.forEach(coil => {
-          coil.mat.color.setHex(0xd97706);
-          coil.mat.emissive.setHex(0xb45309);
-          coil.mat.emissiveIntensity = 0.22;
-        });
-      }
-
-      // 3. Pistões, anéis magnéticos e hastes duplas
+      // Interpolação suave das 81 colunas de valor (altura = dígito 1..9)
       for (let r = 0; r < 9; r++) {
         for (let c = 0; c < 9; c++) {
-          const p = pistonObjects[r][c];
-          p.currentY += (p.targetY - p.currentY) * 0.18;
-          p.head.position.y = p.currentY;
-          p.magnetRing.position.y = p.currentY;
-
-          const upperLen = Math.max(0.1, topManifoldBottomY - p.currentY);
-          p.upperRod.scale.y = upperLen;
-          p.upperRod.position.y = p.currentY + upperLen * 0.5;
-
-          const lowerLen = Math.max(0.1, p.currentY - lowestTankBottomY);
-          p.lowerRod.scale.y = lowerLen;
-          p.lowerRod.position.y = lowestTankBottomY + lowerLen * 0.5;
-
-          if (hasConflict[r][c]) {
-            p.headMat.emissiveIntensity = 0.55 + Math.sin(elapsed * 10) * 0.45;
-            p.magnetMat.emissiveIntensity = 0.65 + Math.sin(elapsed * 10) * 0.45;
+          const col = cellColumns[r][c];
+          col.currentY += (col.targetY - col.currentY) * 0.18;
+          if (col.currentY > 0.05) {
+            col.pillarMesh.visible = true;
+            col.pillarMesh.scale.y = col.currentY;
+            col.pillarMesh.position.y = col.currentY * 0.5;
+            col.capMesh.position.set(col.x, col.currentY + 0.015, col.z);
+          } else {
+            col.pillarMesh.visible = false;
+            col.capMesh.visible = false;
           }
         }
       }
 
-      // 4. Pulso dos arcos de repulsão e feixes de tríade V9
-      repulsionLineMat.opacity = 0.55 + 0.45 * Math.sin(elapsed * 12);
+      // Interpolação suave das 6 barras de permutação S3 em cada banda
+      [...bandPanels.h, ...bandPanels.v].forEach(panel => {
+        panel.permBars.forEach(pb => {
+          pb.currentH += (pb.targetH - pb.currentH) * 0.14;
+          pb.mesh.scale.y = pb.currentH;
+          pb.mesh.position.y = pb.currentH * 0.5;
+        });
+      });
+
+      // Pulso dos feixes hv_pos
       triadTubeMat.opacity = 0.68 + 0.30 * Math.sin(elapsed * 6);
-      rebuildRepulsionArcs();
-
-      // 5. Fluido nos 27 tanques externos
-      const allExtTanks = [...blockTanks, ...rowTanks, ...colTanks];
-      for (let i = 0; i < allExtTanks.length; i++) {
-        const t = allExtTanks[i];
-        t.currentRatio += (t.targetRatio - t.currentRatio) * 0.14;
-        const fh = Math.max(0.05, t.currentRatio * t.height);
-        t.fluidMesh.scale.y = fh;
-        t.fluidMesh.position.y = -t.height * 0.5 + fh * 0.5 + 0.02;
-      }
-
-      // 6. Ondulação na superfície do Tanque Global Superior
-      const posAttr = topWaterSurfGeo.attributes.position;
-      for (let i = 0; i < posAttr.count; i++) {
-        const vx = posAttr.getX(i), vz = posAttr.getZ(i);
-        posAttr.setY(i, Math.sin(vx * 0.9 + elapsed * 2.2) * 0.04 + Math.cos(vz * 0.9 + elapsed * 1.9) * 0.04);
-      }
-      posAttr.needsUpdate = true;
 
       controls.update();
       renderer.render(scene, camera);

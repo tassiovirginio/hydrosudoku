@@ -4,10 +4,10 @@ A zero-dependency, complete 9×9 Sudoku solver, uniqueness prover, solution coun
 
 <p align="center">
   <a href="https://tassiovirginio.github.io/hydrosudoku/">
-    <img src="docs/preview-3d.gif" alt="HydroSudoku V9 — Interactive 3D Hydraulic-Magnetic Cube Visualizer (click to launch)" width="840" />
+    <img src="docs/preview-3d.gif" alt="HydroSudoku V9 — Interactive 3D SIMD Architecture Visualizer (click to launch)" width="840" />
   </a>
   <br />
-  <sub><b>Click the animation to launch the live 3D visualizer:</b> <a href="https://tassiovirginio.github.io/hydrosudoku/">tassiovirginio.github.io/hydrosudoku</a> · standalone zero-dependency HTML in <a href="docs/index.html"><code>docs/index.html</code></a></sub>
+  <sub><b>Click the animation to launch the live 3D visualizer:</b> <a href="https://tassiovirginio.github.io/hydrosudoku/">tassiovirginio.github.io/hydrosudoku</a> · Three.js 1:1 Rust architecture scene in <a href="docs/index.html"><code>docs/index.html</code></a></sub>
 </p>
 
 **Key results on Linux x86-64 (Intel Core i7-12700, pinned P-core, non-PGO parity, identical LTO & `-march=native`):**
